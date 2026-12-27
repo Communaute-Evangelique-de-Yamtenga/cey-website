@@ -1,11 +1,10 @@
+import { parseVerseMessage } from "@/lib/verse-post";
+
 const BIBLE_BOOKS = /\(Luc|Jean|Mat|Marc|Rom|Ps|Dan|Gen|Ex|Actes|Ap|1Co|2Co|Gal|Eph|Phil|Col|1Th|2Th|1Ti|2Ti|Tit|Phm|Héb|Jac|1Pi|2Pi|1Jn|2Jn|3Jn|Jud|Nb|Dt|Jos|Jug|Rut|1Sa|2Sa|1Ro|2Ro|1Ch|2Ch|Esd|Né|Est|Job|Pr|Ec|Ca|És|Jér|Lam|Éz|Os|Joël|Am|Ab|Jon|Mi|Na|Ha|So|Ag|Za|Mal/;
 
 function parseVersePost(post: { message: string; attachments?: { data: { media?: { image?: { src: string } } }[] } }) {
-    const lines = post.message.split("\n").filter(Boolean);
     return {
-        text: (lines.find((l: string) => l.startsWith("[")) ?? "").replace(/^\[\d+\]\s*/, "") || null,
-        reference: lines.find((l: string) => /^[A-ZÀ-Ü]/.test(l) && !l.includes("VERSET") && !l.includes("Béni") && l.trim() !== "LSG") ?? null,
-        url: lines.find((l: string) => l.startsWith("https://bible.com")) ?? null,
+        ...parseVerseMessage(post.message),
         image: post.attachments?.data?.[0]?.media?.image?.src ?? null,
     };
 }
@@ -56,14 +55,14 @@ export async function GET() {
 
         if (!post) return Response.json(fallback);
 
-        const { text, reference, url: bibleUrl, image } = parseVersePost(post);
+        const { text, verses, reference, url: bibleUrl, image } = parseVersePost(post);
         const { studyTitle, studyVerses, studyParagraphs, studySource } = studyPost ? parseStudyPost(studyPost) : { studyTitle: null, studyVerses: [], studyParagraphs: [], studySource: null };
 
         const guidePost = data.data?.find((p: { message: string }) => p.message?.toLowerCase().includes("guide annuel"));
         const guideLines = guidePost?.message?.split("\n").filter(Boolean) ?? [];
         const guideReading = guideLines[guideLines.length - 1] ?? fallback.guideReading;
 
-        return Response.json({ text, reference, url: bibleUrl, image, studyTitle, studyVerses, studyParagraphs, studySource, guideReading });
+        return Response.json({ text, verses, reference, url: bibleUrl, image, studyTitle, studyVerses, studyParagraphs, studySource, guideReading });
     } catch {
         return Response.json(fallback);
     }

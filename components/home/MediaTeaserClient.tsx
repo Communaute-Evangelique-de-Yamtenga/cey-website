@@ -4,6 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { Icon } from "@/components/ui/Icon";
+import { TextLink } from "@/components/ui/TextLink";
+import { cn } from "@/lib/cn";
 import { VideoModal } from "@/components/media/VideoModal";
 
 type YTVideo = { videoId: string; title: string; date: string; thumbnail: string; url: string; source?: string };
@@ -15,44 +18,46 @@ const SECTIONS = [
   { key: "priere",  label: "Mois de prière",         cat: "Mois de prière" },
 ] as const;
 
-function VideoCard({ video, onClick }: { video: YTVideo; onClick: () => void }) {
+function PlayBadge({ large }: { large?: boolean }) {
   return (
-    <div className="cursor-pointer group" onClick={onClick}>
-      <div className="relative overflow-hidden rounded-2xl">
-        <img src={video.thumbnail} alt={video.title} className="h-[150px] w-full object-cover group-hover:scale-105 transition-transform duration-300" />
-        <span className="absolute inset-0 flex items-center justify-center">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 pl-0.5 text-ink">▶</span>
-        </span>
-      </div>
-      <div className="mt-3 text-[13px] font-semibold leading-snug line-clamp-2 text-on-dark">
-        {video.title}
-      </div>
-      {video.url && (
-        <a
-          href={video.url}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-on-dark-muted hover:text-white"
-        >
-          {video.source === "facebook" ? "Voir sur Facebook" : "Voir sur YouTube"} →
-        </a>
-      )}
-    </div>
+    <span className="absolute inset-0 flex items-center justify-center">
+      <span
+        className={cn(
+          "flex items-center justify-center rounded-full bg-white text-red transition-transform duration-300 ease-out-expo group-hover:scale-110",
+          large ? "h-20 w-20" : "h-14 w-14"
+        )}
+      >
+        <Icon name="play" size={large ? 30 : 22} className="ml-0.5 [&_path]:fill-current" />
+      </span>
+    </span>
   );
 }
 
-function EmptyCard({ label }: { label: string }) {
-  return (
-    <div>
-      <div
-        className="relative flex h-[150px] items-center justify-center overflow-hidden rounded-2xl border border-white/10"
-        style={{ backgroundImage: "repeating-linear-gradient(135deg, #28324A 0 12px, #222B40 12px 24px)" }}
-      >
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 pl-0.5 text-ink">▶</span>
+function VideoTile({ video, large, onClick }: { video: YTVideo | null; large?: boolean; onClick: () => void }) {
+  const frame = cn(
+    "group relative block w-full overflow-hidden rounded-[24px] bg-navy-soft",
+    large ? "aspect-video lg:aspect-auto lg:min-h-[480px] lg:flex-1" : "aspect-video lg:w-[200px] lg:flex-none"
+  );
+  if (!video) {
+    return (
+      <div className={cn(frame, "flex items-center justify-center text-[15px] font-medium text-on-dark-muted")}>
+        Bientôt disponible
       </div>
-      <div className="mt-3 text-[12px] font-semibold text-on-dark-faint">Bientôt disponible</div>
-    </div>
+    );
+  }
+  return (
+    <button type="button" onClick={onClick} aria-label={`Lire la vidéo : ${video.title}`} className={cn(frame, "cursor-pointer")}>
+      {video.thumbnail ? (
+        <img
+          src={video.thumbnail}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out-expo group-hover:scale-105"
+        />
+      ) : null}
+      <span className="absolute inset-0 bg-navy/20 transition-colors group-hover:bg-navy/35" />
+      <PlayBadge large={large} />
+    </button>
   );
 }
 
@@ -63,30 +68,33 @@ export function MediaTeaserClient({ culte, louange, etude, priere }: Props) {
   const videos = { culte, louange, etude, priere };
 
   return (
-    <div className="bg-navy">
-      <Container className="py-16 sm:py-[76px]">
+    <section className="on-dark bg-navy">
+      <Container className="py-20 sm:py-28">
         <div className="flex flex-wrap items-end justify-between gap-5">
-          <SectionHeading eyebrow="Médiathèque" title="Revivre les moments forts" tone="dark" />
-          <Link href="/medias" className="whitespace-nowrap text-[13.5px] font-bold text-blue-muted hover:text-white">
-            Toute la médiathèque →
-          </Link>
+          <SectionHeading lead="Revivre" title="les moments forts" tone="dark" />
+          <TextLink href="/medias" tone="dark">Toute la médiathèque</TextLink>
         </div>
 
-        <div className="mt-7 grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
-          {SECTIONS.map(({ key, label, cat }) => {
+        <div className="mt-11 grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-3 lg:grid-cols-[1.45fr_1fr] lg:gap-x-10 lg:gap-y-8">
+          {SECTIONS.map(({ key, label, cat }, i) => {
             const video = videos[key];
+            const large = i === 0;
             return (
-              <div key={key}>
+              <div key={key} className={cn("flex flex-col", large ? "sm:col-span-3 lg:col-span-1 lg:row-span-3" : "lg:flex-row lg:items-center lg:gap-6")}>
+                <VideoTile video={video} large={large} onClick={() => setActive(video)} />
+                <div className="min-w-0">
+                {video ? (
+                  <h3 className={cn("mt-4 line-clamp-2 font-display font-semibold leading-snug text-white", large ? "text-2xl" : "text-lg lg:mt-0")}>
+                    {video.title}
+                  </h3>
+                ) : null}
                 <Link
                   href={`/medias?categorie=${encodeURIComponent(cat)}`}
-                  className="mb-3 inline-block text-[11px] font-bold uppercase tracking-[0.08em] text-on-dark-muted hover:text-white"
+                  className="mt-1 inline-flex min-h-9 items-center self-start text-sm text-on-dark-muted underline-offset-4 hover:text-white hover:underline"
                 >
-                  {label} →
+                  {label}
                 </Link>
-                {video
-                  ? <VideoCard video={video} onClick={() => setActive(video)} />
-                  : <EmptyCard label={label} />
-                }
+                </div>
               </div>
             );
           })}
@@ -102,6 +110,6 @@ export function MediaTeaserClient({ culte, louange, etude, priere }: Props) {
           onClose={() => setActive(null)}
         />
       )}
-    </div>
+    </section>
   );
 }

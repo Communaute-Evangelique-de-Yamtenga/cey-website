@@ -1,66 +1,42 @@
-"use client";
-
-import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { ReaderDialog } from "@/components/ui/ReaderDialog";
 
 type Props = {
   dateLabel: string;
-  studyTitle: string | null;
-  studyVerses: string[];
-  studyParagraphs: string[];
-  studySource: string | null;
-  studyIntro: string | null;
+  studyTitle: string;
+  studyVerses?: string[];
+  studyParagraphs?: string[];
+  studySource?: string | null;
 };
 
-export function ThematicStudyPanel({ dateLabel, studyTitle, studyVerses, studyParagraphs, studySource, studyIntro }: Props) {
-  const [open, setOpen] = useState(false);
-
+export function ThematicStudyPanel({ dateLabel, studyTitle, studyVerses, studyParagraphs, studySource }: Props) {
   return (
-    <>
-      <div className="mt-auto pt-1">
-        <Button
-          size="sm"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-        >
-          {open ? "Refermer l'étude" : "Lire l'étude du jour"}
-        </Button>
-      </div>
-
-      {open ? (
-        <div className="mt-5 rounded-[18px] bg-white px-6 py-10 sm:px-8">
-          <div className="mx-auto max-w-[740px]">
-            <div className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-red">
-              Étude thématique · La Bonne Semence ·{" "}
-              <span className="capitalize">{dateLabel}</span>
-            </div>
-            <h3 className="mt-3.5 font-serif text-[26px] font-semibold tracking-[-0.01em] text-ink sm:text-[30px]">
-              {studyTitle}
-            </h3>
-            {studyVerses?.map((v, i) => (
-              <div key={i} className="mt-[22px] rounded-r-xl border border-l-[3px] border-border border-l-blue bg-white px-6 py-5">
-                <div className="font-serif text-base italic leading-relaxed text-ink">{v}</div>
-              </div>
-            ))}
-            {studyParagraphs?.map((p, i) => (
-              <p key={i} className="mt-5 text-[15.5px] leading-[1.8] text-[#3A4152]">{p}</p>
-            ))}
-            <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-[22px]">
-              {studySource && (
-                <a href="https://editeurbpc.com/calendriers/la-bonne-semence" target="_blank" rel="noreferrer" className="text-[13px] font-bold text-red hover:underline">
-                  D'autres messages sur editeurbpc.com →
-                </a>
-              )}
-              <button
-                onClick={() => setOpen(false)}
-                className="cursor-pointer rounded-[9px] border-[1.5px] border-border-strong px-4 py-2.5 font-sans text-[12.5px] font-semibold text-ink-muted hover:border-ink hover:text-ink"
-              >
-                Refermer
-              </button>
-            </div>
-          </div>
+    <ReaderDialog trigger="Lire l'étude du jour" label="Étude thématique · La Bonne Semence">
+      <p className="font-num text-[15px] text-red first-letter:uppercase">{dateLabel}</p>
+      <h3 className="mt-3 font-display text-[34px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[46px]">{studyTitle}</h3>
+      {studyVerses && studyVerses.length > 0 ? (
+        <div className="mt-8 space-y-4 rounded-3xl bg-blue-tint p-6 sm:p-8">
+          {studyVerses.map((v, i) => (
+            <p key={i} className="font-display text-lg leading-relaxed sm:text-xl">{v}</p>
+          ))}
         </div>
       ) : null}
-    </>
+      <div className="mt-8 max-w-[65ch] space-y-5">
+        {studyParagraphs?.map((p, i) => (
+          <p key={i} className="text-[17px] leading-[1.8] text-ink-muted">{p}</p>
+        ))}
+      </div>
+      {studySource ? (
+        <a
+          href="https://editeurbpc.com/calendriers/la-bonne-semence"
+          target="_blank"
+          rel="noreferrer"
+          className="mt-10 inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-blue underline-offset-[6px] hover:underline"
+        >
+          D&apos;autres messages sur editeurbpc.com
+          <Icon name="external" size={17} />
+        </a>
+      ) : null}
+    </ReaderDialog>
   );
 }
