@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import type { MediaItem } from "@/lib/types";
 import { VideoModal } from "./VideoModal";
@@ -78,35 +79,45 @@ export function MediaCardLarge({ item }: { item: MediaItem }) {
   };
 
   return (
-    <>
-      <div className="cursor-pointer group" onClick={handleClick}>
+    <article>
+      <button
+        type="button"
+        onClick={handleClick}
+        aria-label={`Lire la vidéo : ${item.title}`}
+        className="group relative block aspect-video w-full cursor-pointer overflow-hidden rounded-[24px] bg-navy-soft"
+      >
         {item.thumbnail ? (
-          <div className="relative overflow-hidden rounded-2xl h-[180px]">
-            <img
-              src={item.thumbnail}
-              alt={item.title}
-              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-            <span className="absolute inset-0 flex items-center justify-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 pl-0.5 text-ink">▶</span>
-            </span>
-          </div>
-        ) : (
-          <PlayThumbnail duration={item.duration} category={item.category} showCategory height="h-[180px]" />
-        )}
-        <div className="mt-3.5 text-[15px] font-bold leading-snug text-ink line-clamp-2">{item.title}</div>
-        {item.url && (
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-ink-muted hover:text-blue"
-          >
-            {item.source === "facebook" ? "Voir sur Facebook" : "Voir sur YouTube"} →
-          </a>
-        )}
-      </div>
+          <img
+            src={item.thumbnail}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 ease-out-expo group-hover:scale-105"
+          />
+        ) : null}
+        <span className="absolute inset-0 bg-navy/15 transition-colors group-hover:bg-navy/35" />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-red transition-transform duration-300 ease-out-expo group-hover:scale-110">
+            <Icon name="play" size={24} className="ml-0.5 [&_path]:fill-current" />
+          </span>
+        </span>
+        {item.duration ? (
+          <span className="absolute bottom-3 right-3 rounded-full bg-navy px-3 py-1 font-num text-sm font-medium text-white">
+            {item.duration}
+          </span>
+        ) : null}
+      </button>
+      <h3 className="mt-4 line-clamp-2 font-display text-xl font-semibold leading-snug text-ink">{item.title}</h3>
+      {item.url && (
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-1 inline-flex min-h-10 items-center gap-1.5 text-[15px] font-medium text-blue underline-offset-[5px] hover:underline"
+        >
+          {item.source === "facebook" ? "Voir sur Facebook" : "Voir sur YouTube"}
+          <Icon name="external" size={16} />
+        </a>
+      )}
 
       {open && canPlay && (
         <VideoModal
@@ -117,6 +128,6 @@ export function MediaCardLarge({ item }: { item: MediaItem }) {
           onClose={() => setOpen(false)}
         />
       )}
-    </>
+    </article>
   );
 }

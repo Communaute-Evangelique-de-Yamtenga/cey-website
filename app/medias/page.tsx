@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
-import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { SocialIcon } from "@/components/ui/SocialIcon";
+import { TextLink } from "@/components/ui/TextLink";
 import { PageHero } from "@/components/ui/PageHero";
 import { MediaCardLarge } from "@/components/media/MediaCard";
 import { cn } from "@/lib/cn";
@@ -57,23 +59,24 @@ export default async function MediasPage({
   return (
     <div>
       <PageHero
-        eyebrow="Médiathèque"
         title="Médias"
         description="Cultes, louange, études bibliques, prières et enseignements — revivez chaque moment, où que vous soyez."
+        image="/photos/louange.webp"
       />
 
-      <Container className="py-9 pb-20 sm:py-9">
-        <div className="flex flex-wrap gap-2.5">
+      <Container className="py-12 sm:py-16">
+        <nav aria-label="Catégories de vidéos" className="-mx-5 flex gap-2.5 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           {[ALL, ...mediaCategories].map((cat) => {
             const isActive = cat === active;
             return (
               <Link
                 key={cat}
                 href={cat === ALL ? "/medias" : `/medias?categorie=${encodeURIComponent(cat)}`}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "rounded-full border-[1.5px] px-[17px] py-2.5 text-[12.5px] font-bold",
+                  "inline-flex min-h-11 flex-none items-center rounded-full border px-5 text-[15px] font-medium transition-colors",
                   isActive
-                    ? "border-navy bg-navy text-white"
+                    ? "border-blue bg-blue text-white"
                     : "border-border-strong bg-white text-ink hover:border-ink"
                 )}
               >
@@ -81,63 +84,56 @@ export default async function MediasPage({
               </Link>
             );
           })}
-        </div>
+        </nav>
 
-        <div className="mt-[34px] space-y-12">
+        <div className="mt-14 space-y-20">
           {active === ALL ? (
-            [
-              { label: "Cultes de dimanche", key: "Cultes de dimanche" },
-              { label: "Louanges & Adoration", key: "Louanges & Adoration" },
-              { label: "Études bibliques", key: "Études bibliques" },
-              { label: "Mois de prière", key: "Mois de prière" },
-              { label: "Enseignements", key: "Enseignements" },
-              { label: "Autres", key: "Autres" },
-            ].map(({ label, key }) => {
+            mediaCategories.map((key) => {
               const sectionItems = allItems.filter((m) => m.category === key);
               if (sectionItems.length === 0) return null;
 
               const displayItems = sectionItems.slice(0, key === "Autres" ? 6 : 3);
 
               return (
-                <div key={label}>
-                  <h2 className="mb-5 font-serif text-[20px] font-semibold text-ink">{label}</h2>
-                  <div className="grid grid-cols-1 gap-[26px] sm:grid-cols-2 lg:grid-cols-3">
+                <section key={key}>
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                    <h2 className="font-display text-[30px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[38px]">{key}</h2>
+                    <TextLink href={`/medias?categorie=${encodeURIComponent(key)}`}>
+                      Voir tout<span className="sr-only"> : {key}</span>
+                    </TextLink>
+                  </div>
+                  <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                     {displayItems.map((item) => <MediaCardLarge key={item.videoId ?? item.title} item={item} />)}
                   </div>
-                  <div className="mt-5 text-right">
-                    <Link href={`/medias?categorie=${encodeURIComponent(key)}`} className="text-[12.5px] font-bold text-ink-muted hover:text-ink">
-                      Voir tout — {label} →
-                    </Link>
-                  </div>
-                </div>
+                </section>
               );
             })
           ) : (
-            <div className="grid grid-cols-1 gap-[26px] sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((item) => <MediaCardLarge key={item.videoId ?? item.title} item={item} />)}
             </div>
           )}
         </div>
 
         {active !== ALL && items.length === 0 ? (
-          <div className="mt-10 text-center text-sm text-ink-faint">
+          <p className="mt-10 text-center text-ink-muted">
             Aucun média dans cette catégorie pour le moment.
-          </div>
+          </p>
         ) : null}
 
-        <Card className="mt-11 flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+        <div className="on-dark mt-20 flex flex-col items-start justify-between gap-7 rounded-[28px] bg-navy p-8 sm:p-12 lg:flex-row lg:items-center">
           <div>
-            <div className="text-[15.5px] font-bold text-ink">Suivez-nous pour ne rien manquer</div>
-            <div className="mt-1 text-[13px] text-ink-muted">
+            <h2 className="font-display text-[30px] font-bold leading-tight text-white sm:text-[36px]">Suivez-nous pour ne rien manquer</h2>
+            <p className="mt-2 text-base text-on-dark-muted">
               Les directs et les nouvelles vidéos sont publiés sur nos réseaux.
-            </div>
+            </p>
           </div>
-          <div className="flex gap-2.5">
-            <a href="https://www.facebook.com/communauteevangeliquedeyamtenga" className="rounded-full bg-blue px-[18px] py-2.5 text-[12.5px] font-bold text-white hover:bg-blue-dark">Facebook</a>
-            <a href="https://www.youtube.com/@egliseadcey" className="rounded-full bg-red px-[18px] py-2.5 text-[12.5px] font-bold text-white hover:bg-red-dark">YouTube</a>
-            <a href="#" className="rounded-full bg-navy px-[18px] py-2.5 text-[12.5px] font-bold text-white hover:bg-navy-soft">TikTok</a>
+          <div className="flex flex-wrap gap-3">
+            <Button href="https://www.facebook.com/communauteevangeliquedeyamtenga" variant="light" size="sm"><SocialIcon name="Facebook" size={18} />Facebook</Button>
+            <Button href="https://www.youtube.com/@egliseadcey" size="sm"><SocialIcon name="YouTube" size={18} />YouTube</Button>
+            <Button href="#" variant="ghost" size="sm"><SocialIcon name="TikTok" size={18} />TikTok</Button>
           </div>
-        </Card>
+        </div>
       </Container>
     </div>
   );

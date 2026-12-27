@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Icon } from "@/components/ui/Icon";
 
 type Props = {
   videoId: string;
@@ -24,14 +25,26 @@ export function VideoModal({ videoId, source, url, title, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 pt-30"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="on-dark fixed inset-0 z-100 flex animate-fade-up items-center justify-center bg-navy/92 p-4"
       onClick={onClose}
     >
-      <div
-        className="relative w-full max-w-3xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="relative aspect-video w-full overflow-hidden rounded-t-2xl bg-black">
+      <div className="w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between gap-5">
+          <p className="line-clamp-2 text-left font-display text-lg font-semibold text-white sm:text-2xl">{title}</p>
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            className="inline-flex min-h-11 flex-none cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold text-ink hover:bg-blue-tint"
+          >
+            <Icon name="close" size={20} />
+            Fermer
+          </button>
+        </div>
+        <div className="relative aspect-video w-full overflow-hidden rounded-[24px] bg-black">
           <iframe
             src={src}
             title={title}
@@ -44,14 +57,6 @@ export function VideoModal({ videoId, source, url, title, onClose }: Props) {
             style={{ border: "none", overflow: "hidden", borderRadius: "6px" }}
             className="absolute inset-0 h-full w-full"
           />
-        </div>
-        <div className="flex justify-end rounded-b-2xl bg-black/90 px-4 py-2">
-          <button
-            onClick={onClose}
-            className="text-white/80 hover:text-white text-sm font-semibold"
-          >
-            ✕ Fermer
-          </button>
         </div>
       </div>
     </div>
