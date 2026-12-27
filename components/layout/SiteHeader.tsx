@@ -8,17 +8,19 @@ import { Logo } from "@/components/layout/Logo";
 import { NavDropdown } from "@/components/layout/NavDropdown";
 import { SearchOverlay } from "@/components/layout/SearchOverlay";
 import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { Container } from "@/components/ui/Container";
 import { primaryNav, structuresMenu, groupesMenu } from "@/lib/content/nav";
-import { useLive } from "@/components/layout/LiveContext";
+import { useCurrentPrograms, useLive } from "@/components/layout/LiveContext";
 
 function NavLink({ href, label, active }: { href: string; label: string; active: boolean }) {
   return (
     <Link
       href={href}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "border-b-2 px-0.5 py-7 font-sans text-[13.5px] font-semibold text-ink transition-colors hover:text-blue",
-        active ? "border-red" : "border-transparent"
+        "rounded-full px-3 py-2.5 text-[15px] font-medium transition-colors",
+        active ? "bg-blue-tint text-blue" : "text-ink hover:text-red"
       )}
     >
       {label}
@@ -31,6 +33,8 @@ export function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { live } = useLive();
+  const currentPrograms = useCurrentPrograms();
+  const hasTopBar = live || Boolean(currentPrograms?.length);
 
   const isStructures = pathname.startsWith("/structures");
   const isGroupes = pathname.startsWith("/groupes");
@@ -39,26 +43,26 @@ export function SiteHeader() {
     <>
       <div
         className={cn(
-          "sticky z-60 mr-3 border-b border-border bg-white/96 backdrop-blur-sm",
-          live ? "top-[37px]" : "top-0"
+          "sticky z-60 border-b border-border-soft bg-white",
+          hasTopBar ? "top-11" : "top-0"
         )}
       >
-        <Container className="flex items-center gap-7">
-          <Link href="/" className="flex items-center gap-3 py-3">
+        <Container className="flex items-center gap-3 sm:gap-5">
+          <Link href="/" className="flex min-w-0 items-center gap-2 py-3 sm:gap-3">
             <Logo />
             <span>
-              <span className="block font-serif text-[13.5px] font-bold leading-tight tracking-[-0.005em] whitespace-nowrap text-ink">
+              <span className="block font-display text-[13.5px] font-bold sm:text-[15px] leading-tight whitespace-nowrap text-ink">
                 Communauté Évangélique
                 <br />
                 de Yamtenga
               </span>
-              <span className="mt-0.5 block text-[8px] font-semibold uppercase tracking-[0.14em] text-red">
+              <span className="mt-0.5 hidden whitespace-nowrap text-[11px] font-medium text-red sm:block xl:hidden 2xl:block">
                 Assemblées de Dieu · Ouagadougou
               </span>
             </span>
           </Link>
 
-          <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
+          <nav className="hidden flex-1 items-center justify-center gap-0.5 xl:flex">
             <NavLink href="/" label="Accueil" active={pathname === "/"} />
             <NavLink
               href="/evenements"
@@ -66,72 +70,74 @@ export function SiteHeader() {
               active={pathname === "/evenements"}
             />
             <NavLink href="/medias" label="Médias" active={pathname === "/medias"} />
-            <NavDropdown label="Structures" href="/structures" items={structuresMenu} active={isStructures} />
+            <NavDropdown label="Structures" href="/structures" items={structuresMenu.map(({ label, href }) => ({ label, href }))} active={isStructures} />
             <NavDropdown label="Groupes" href="/groupes" items={groupesMenu} active={isGroupes} />
             <NavLink href="/pasteurs" label="Pasteurs" active={pathname === "/pasteurs"} />
             <NavLink href="/contact" label="Contact" active={pathname === "/contact"} />
           </nav>
 
-          <div className="ml-auto flex items-center gap-3 py-3 lg:ml-0">
+          <div className="ml-auto flex flex-none items-center gap-2 sm:gap-3 py-3 xl:ml-0">
             <button
               onClick={() => setSearchOpen(true)}
               aria-label="Rechercher"
-              className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-[10px] border-[1.5px] border-border-strong bg-white hover:border-blue"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border-strong text-ink transition-colors hover:border-ink"
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <circle cx="7" cy="7" r="5" stroke="#1E2633" strokeWidth="1.8" />
-                <line x1="11" y1="11" x2="15" y2="15" stroke="#1E2633" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
+              <Icon name="search" size={19} />
             </button>
-            <Button href="/projet" size="sm" className="hidden sm:inline-flex">
+            <Button href="/projet" size="sm" className="max-sm:hidden">
               Soutenir le projet
             </Button>
             <button
               onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Ouvrir le menu"
+              aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
               aria-expanded={mobileOpen}
-              className="flex h-[38px] w-[38px] cursor-pointer flex-col items-center justify-center gap-[5px] rounded-[10px] border-[1.5px] border-border-strong lg:hidden"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-navy text-white xl:hidden"
             >
-              <span className="h-[1.5px] w-[18px] bg-ink" />
-              <span className="h-[1.5px] w-[18px] bg-ink" />
-              <span className="h-[1.5px] w-[18px] bg-ink" />
+              <Icon name={mobileOpen ? "close" : "menu"} size={20} />
             </button>
           </div>
         </Container>
 
         {mobileOpen ? (
-          <div className="border-t border-border bg-white px-6 py-4 lg:hidden">
+          <div className="max-h-[calc(100dvh-132px)] animate-fade-up overflow-y-auto border-t border-border bg-white px-5 py-4 xl:hidden">
             <nav className="flex flex-col gap-1">
               {primaryNav.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-2 py-2.5 text-[14.5px] font-semibold text-ink hover:bg-blue-tint"
+                  className="rounded-xl px-3 py-3 font-display text-lg font-medium text-ink hover:bg-blue-tint"
                 >
                   {item.label}
                 </Link>
               ))}
-              <div className="mt-2 border-t border-border-soft pt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-ink-faint">
+              <div className="mt-2 border-t border-border-soft pt-2 px-3 text-sm text-ink-faint">
                 Structures
               </div>
+              <Link
+                href="/structures"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-3 font-display text-lg font-medium text-ink hover:bg-blue-tint"
+              >
+                Toutes les structures
+              </Link>
               {structuresMenu.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-2 py-2.5 text-[14.5px] font-semibold text-ink hover:bg-blue-tint"
+                  className="rounded-xl px-3 py-3 font-display text-lg font-medium text-ink hover:bg-blue-tint"
                 >
                   {item.label}
                 </Link>
               ))}
-              <div className="mt-2 border-t border-border-soft pt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-ink-faint">
+              <div className="mt-2 border-t border-border-soft pt-2 px-3 text-sm text-ink-faint">
                 Groupes
               </div>
               <Link
                 href="/groupes"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-2 py-2.5 text-[14.5px] font-semibold text-ink hover:bg-blue-tint"
+                className="rounded-xl px-3 py-3 font-display text-lg font-medium text-ink hover:bg-blue-tint"
               >
                 Nos groupes &amp; chorales
               </Link>
@@ -139,14 +145,14 @@ export function SiteHeader() {
               <Link
                 href="/pasteurs"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-2 py-2.5 text-[14.5px] font-semibold text-ink hover:bg-blue-tint"
+                className="rounded-xl px-3 py-3 font-display text-lg font-medium text-ink hover:bg-blue-tint"
               >
                 Pasteurs
               </Link>
               <Link
                 href="/contact"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-2 py-2.5 text-[14.5px] font-semibold text-ink hover:bg-blue-tint"
+                className="rounded-xl px-3 py-3 font-display text-lg font-medium text-ink hover:bg-blue-tint"
               >
                 Contact
               </Link>

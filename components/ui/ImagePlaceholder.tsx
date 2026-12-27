@@ -1,9 +1,10 @@
 import Image from "next/image";
+import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 
 const SHAPE_CLASSES = {
   rect: "rounded-none",
-  rounded: "rounded-2xl",
+  rounded: "rounded-[28px]",
   circle: "rounded-full",
 } as const;
 
@@ -31,16 +32,12 @@ export function ImagePlaceholder({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-2 border border-dashed border-ink/15 bg-ink/[0.03] px-4 text-center",
+        "flex flex-col items-center justify-center gap-2 bg-blue-tint px-4 text-center",
         SHAPE_CLASSES[shape],
         className
       )}
     >
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-ink/30">
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-        <circle cx="8.5" cy="8.5" r="1.5" />
-        <path d="m21 15-5-5L5 21" />
-      </svg>
+      <Icon name="image" size={30} className="text-blue/50" />
       <span className="text-xs font-medium text-ink-muted">{caption}</span>
     </div>
   );

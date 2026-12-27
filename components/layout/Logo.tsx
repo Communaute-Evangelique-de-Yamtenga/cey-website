@@ -9,7 +9,7 @@ export function Logo({ className }: { className?: string }) {
     <img
   src="/logos-icônes/logo.png"
   alt="Logo CEY"
-  className={cn("h-[63px] w-[65px] shrink-0", className)}
+  className={cn("h-[56px] w-[58px] shrink-0", className)}
   />
 
   );
@@ -19,7 +19,7 @@ export function Logo({ className }: { className?: string }) {
     <img
   src="/logos-icônes/logofooter.png"
   alt="Logofooter CEY"
-  className={cn("h-[63px] w-[65px] shrink-0", className)}
+  className={cn("h-[56px] w-[58px] shrink-0", className)}
   />
 
   );

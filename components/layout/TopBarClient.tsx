@@ -1,29 +1,38 @@
 "use client";
 
-import { useLive } from "./LiveContext";
+import Link from "next/link";
+import { useCurrentPrograms, useLive } from "./LiveContext";
 import { Container } from "@/components/ui/Container";
+import { LiveDot } from "@/components/ui/LiveDot";
 import { SocialLinks } from "@/components/layout/SocialLinks";
+
+const LINK = "min-w-0 truncate font-medium underline-offset-4 hover:underline";
 
 export function TopBarClient() {
   const data = useLive();
-  const liveUrl = data.live ? data.url : undefined;
+  const program = useCurrentPrograms()?.[0];
 
-  if (!data.live) return null;
+  if (!data.live && !program) return null;
 
+  // Hauteur fixe : l'en-tête se cale juste dessous (top-11).
   return (
-    <div className="sticky top-0 z-60 bg-navy text-[12.5px] font-medium text-on-dark-muted">
-      <Container className="flex items-center justify-between gap-4 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red" />
-          <a href={data.url} target="_blank" rel="noreferrer" className="hover:text-white transition-colors">
-            🔴 En direct · {data.title}
-          </a>
+    <div className="on-dark sticky top-0 z-60 h-11 bg-red text-sm text-white">
+      <Container className="flex h-full items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <LiveDot />
+          {data.live ? (
+            <a href={data.url} target="_blank" rel="noreferrer" className={LINK}>
+              En direct · {program?.title ?? data.title}
+            </a>
+          ) : program ? (
+            <Link href="/#en-ce-moment" className={LINK}>
+              En ce moment · {program.title}
+              {program.endsAt ? ` · jusqu'à ${program.endsAt}` : ""}
+            </Link>
+          ) : null}
         </div>
-        <div className="flex items-center gap-2">
-          <span className="hidden text-[10.5px] uppercase tracking-[0.1em] text-on-dark-faint sm:inline">
-            Nos réseaux
-          </span>
-          <SocialLinks size="sm" liveUrl={liveUrl} />
+        <div className="hidden flex-none sm:block">
+          <SocialLinks size="sm" liveUrl={data.live ? data.url : undefined} />
         </div>
       </Container>
     </div>

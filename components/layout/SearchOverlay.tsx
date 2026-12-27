@@ -37,11 +37,11 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
         className="fixed inset-0 z-90 bg-navy/55 backdrop-blur-[3px]"
         aria-hidden="true"
       />
-      <div className="fixed left-1/2 top-[110px] z-95 w-[640px] max-w-[calc(100vw-48px)] -translate-x-1/2 animate-fade-up overflow-hidden rounded-2xl bg-white shadow-[0_30px_80px_rgba(30,38,51,0.35)]">
+      <div className="fixed left-1/2 top-[110px] z-95 w-[640px] max-w-[calc(100vw-48px)] -translate-x-1/2 animate-fade-up overflow-hidden rounded-[28px] bg-white shadow-[0_30px_80px_rgba(30,38,51,0.35)]">
         <div className="flex items-center gap-3 border-b border-border px-5 py-[18px]">
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="7" cy="7" r="5" stroke="#2E3192" strokeWidth="1.8" />
-            <line x1="11" y1="11" x2="15" y2="15" stroke="#2E3192" strokeWidth="1.8" strokeLinecap="round" />
+            <circle cx="7" cy="7" r="5" stroke="#B4322A" strokeWidth="1.8" />
+            <line x1="11" y1="11" x2="15" y2="15" stroke="#B4322A" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
           <input
             ref={inputRef}
@@ -64,8 +64,8 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
               onClick={() => go(r.href)}
               className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-[11px] text-left hover:bg-blue-tint"
             >
-              <span className="text-sm font-medium text-ink">{r.title}</span>
-              <span className="flex-none text-[10.5px] font-bold uppercase tracking-[0.08em] text-ink-faint">
+              <span className="text-[15px] font-medium text-ink">{r.title}</span>
+              <span className="flex-none text-[13px] text-ink-faint">
                 {r.kind}
               </span>
             </button>

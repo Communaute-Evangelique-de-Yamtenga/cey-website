@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
-import { Lora, Karla } from "next/font/google";
+import { Outfit, Poppins, Space_Grotesk } from "next/font/google";
 import { LiveProvider } from "@/components/layout/LiveContext";
 import { TopBar } from "@/components/layout/TopBar";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import "./globals.css";
 
-const lora = Lora({
-  variable: "--font-lora",
+// Titres
+const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"] });
+
+// Textes
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
 });
 
-const karla = Karla({
-  variable: "--font-karla",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
+// Dates, heures et chiffres
+const spaceGrotesk = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: {
@@ -34,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${lora.variable} ${karla.variable}`}>
+    <html lang="fr" className={`${outfit.variable} ${poppins.variable} ${spaceGrotesk.variable}`}>
       <body className="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
         <LiveProvider>
           <TopBar />

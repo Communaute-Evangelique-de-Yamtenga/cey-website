@@ -8,11 +8,12 @@ export const primaryNav = [
 
 export const structuresMenu = structures.map((s) => ({
   label: s.id,
+  sub: s.full,
   href: `/structures/${s.slug}`,
 }));
 
 export const groupesMenu = [
-  { label: "Cellule d'intercession", sub: "Prière & intercession", href: "/groupes" },
-  { label: "Louange & adoration", sub: "5 chorales et groupes", href: "/groupes" },
-  { label: "Action sociale", sub: "Solidarité & entraide", href: "/groupes" },
+  { label: "Cellule d'intercession", sub: "Prière & intercession", href: "/groupes#intercession" },
+  { label: "Louange & adoration", sub: "5 chorales et groupes", href: "/groupes#louange" },
+  { label: "Action sociale", sub: "Solidarité & entraide", href: "/groupes#action-sociale" },
 ];
