@@ -179,13 +179,23 @@ async function getPlaylistVideos(playlistId: string, maxResults = 50, excludeKey
 
 export async function GET() {
     try {
-        const [culteYT, louangeYT, etudeYT, priereYT, allFB] = await Promise.all([
-            getPlaylistVideos(playlists.culte.id!, MAX_CATEGORY_VIDEOS, ["louange", "adoration", "chorale"]),
-            getPlaylistVideos(playlists.louange.id!, MAX_CATEGORY_VIDEOS),
-            getPlaylistVideos(playlists.etude.id!, MAX_CATEGORY_VIDEOS),
-            getPlaylistVideos(playlists.priere.id!, MAX_CATEGORY_VIDEOS),
-            getAllFacebookVideos(),
+        // Chaque source est indépendante : si l'une échoue, les vidéos des autres restent affichées.
+        const failures: string[] = [];
+        const orEmpty = (source: Promise<VideoExt[]>) => source.catch((error: unknown): VideoExt[] => {
+            const message = error instanceof Error ? error.message : String(error);
+            console.error("Media API error:", message);
+            failures.push(message);
+            return [];
+        });
+        const sources = await Promise.all([
+            orEmpty(getPlaylistVideos(playlists.culte.id!, MAX_CATEGORY_VIDEOS, ["louange", "adoration", "chorale"])),
+            orEmpty(getPlaylistVideos(playlists.louange.id!, MAX_CATEGORY_VIDEOS)),
+            orEmpty(getPlaylistVideos(playlists.etude.id!, MAX_CATEGORY_VIDEOS)),
+            orEmpty(getPlaylistVideos(playlists.priere.id!, MAX_CATEGORY_VIDEOS)),
+            orEmpty(getAllFacebookVideos()),
         ]);
+        if (failures.length === sources.length) throw new Error("aucune source vidéo disponible");
+        const [culteYT, louangeYT, etudeYT, priereYT, allFB] = sources;
 
         const culteFB       = filterVideos(allFB, ["culte du dimanche", "culte en français", "culte en commun"], ["priere", "prière", "louange", "étude", "etude"], true, Math.max(0, MAX_CATEGORY_VIDEOS - culteYT.length));
         const louangeFB     = filterVideos(allFB, ["louange", "adoration", "chant", "chants", "chorale", "groupe musical", "célébrons", "pâques", "musical"], ["priere", "prière", "31 jours"], false, Math.max(0, MAX_CATEGORY_VIDEOS - louangeYT.length));
