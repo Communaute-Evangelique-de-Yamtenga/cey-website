@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { TextLink } from "@/components/ui/TextLink";
 import { EventCard } from "@/components/events/EventCard";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/cn";
 import type { ChurchEvent } from "@/lib/types";
 
 export async function UpcomingEvents() {
@@ -27,22 +28,20 @@ export async function UpcomingEvents() {
   });
 
   return (
-    <div className="border-y border-border-soft bg-white">
-      <Container className="py-16 sm:py-[76px]">
+    <section className="bg-blue-tint">
+      <Container className="py-20 sm:py-28">
         <div className="flex flex-wrap items-end justify-between gap-5">
-          <SectionHeading eyebrow="À venir" title="Événements" />
-          <Link href="/evenements" className="whitespace-nowrap text-[13.5px] font-bold text-blue hover:text-red">
-            Voir tout →
-          </Link>
+          <SectionHeading lead="À venir," title="nos événements" />
+          <TextLink href="/evenements">Voir tout</TextLink>
         </div>
-        <div className="mt-7 grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
+        <div className={cn("mt-11 grid grid-cols-1 gap-5 sm:grid-cols-2", events.length !== 2 && events.length !== 4 && "lg:grid-cols-3")}>
           {events.length === 0 ? (
-            <p className="text-sm text-ink-faint col-span-3">Aucun événement à venir.</p>
+            <p className="text-ink-muted col-span-full">Aucun événement à venir.</p>
           ) : events.map((event) => (
             <EventCard key={event.title + event.day} event={event} size="sm" />
           ))}
         </div>
       </Container>
-    </div>
+    </section>
   );
 }

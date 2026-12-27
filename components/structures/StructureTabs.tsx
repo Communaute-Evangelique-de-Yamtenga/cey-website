@@ -1,33 +1,34 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import { createClient } from "@/lib/supabase/server";
+import type { StructureSummary } from "@/lib/structures";
 
-export async function StructureTabs({ activeSlug }: { activeSlug: string }) {
-  const supabase = await createClient();
-  const { data: structures } = await supabase.from("structures").select("slug, id_sigle, full_name").order("id_sigle");
-
+/** Passage rapide d'une structure à l'autre, sur fond sombre. */
+export function StructureTabs({ structures, activeSlug }: { structures: StructureSummary[]; activeSlug: string }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {(structures ?? []).map((s) => {
+    <nav aria-label="Nos structures" className="flex flex-wrap items-center gap-2">
+      <Link
+        href="/structures"
+        className="inline-flex min-h-11 items-center mr-4 text-[15px] font-medium text-on-dark-muted underline-offset-4 hover:text-white hover:underline max-sm:w-full"
+      >
+        Toutes les structures
+      </Link>
+      {structures.map((s) => {
         const active = s.slug === activeSlug;
         return (
           <Link
             key={s.slug}
             href={`/structures/${s.slug}`}
+            title={s.name}
+            aria-current={active ? "page" : undefined}
             className={cn(
-              "min-w-0 rounded-2xl border-[1.5px] px-[18px] py-4 text-left transition-colors hover:border-blue",
-              active ? "border-blue bg-blue" : "border-border-strong bg-white"
+              "inline-flex min-h-11 items-center rounded-full border px-4 font-display text-base font-semibold transition-colors sm:px-5",
+              active ? "border-white bg-white text-ink" : "border-white/30 text-white hover:border-white"
             )}
           >
-            <span className={cn("block text-[15.5px] font-extrabold tracking-[0.02em]", active ? "text-white" : "text-ink")}>
-              {s.id_sigle}
-            </span>
-            <span className={cn("mt-1 block truncate text-[11.5px] font-semibold", active ? "text-[#C9D0F2]" : "text-ink-faint")}>
-              {s.full_name}
-            </span>
+            {s.sigle}
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }

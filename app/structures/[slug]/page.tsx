@@ -1,144 +1,212 @@
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
-import { Notice } from "@/components/ui/Notice";
-import { PageHero } from "@/components/ui/PageHero";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StructureTabs } from "@/components/structures/StructureTabs";
-import { ActivityCard } from "@/components/structures/ActivityCard";
+import { StructureCard, structurePhoto } from "@/components/structures/StructureCard";
+import { ActivityCard, type Activite } from "@/components/structures/ActivityCard";
+import { cn } from "@/lib/cn";
+import { filled, getStructures, isPastDate } from "@/lib/structures";
 import { createClient } from "@/lib/supabase/server";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+type Params = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("structures").select("id_sigle").eq("slug", slug).single();
-  return { title: data ? `Structure ${data.id_sigle}` : "Structures" };
+  const structure = (await getStructures(await createClient())).find((s) => s.slug === slug);
+  return structure
+    ? { title: `${structure.sigle} — ${structure.name}`, description: structure.description ?? undefined }
+    : { title: "Structures" };
 }
 
-export default async function StructurePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function StructurePage({ params }: Params) {
   const { slug } = await params;
   const supabase = await createClient();
 
-  const [{ data: structure }, { data: activites }, { data: bureau }, { data: galerie }] = await Promise.all([
-    supabase.from("structures").select("*").eq("slug", slug).single(),
+  const [structures, { data: activites }, { data: bureau }, { data: galerie }] = await Promise.all([
+    getStructures(supabase),
     supabase.from("structure_activites").select("*").eq("structure_slug", slug).order("ordre"),
     supabase.from("structure_bureau").select("*").eq("structure_slug", slug).order("ordre"),
     supabase.from("structure_galerie").select("*").eq("structure_slug", slug).order("ordre"),
   ]);
 
-  if (!structure) notFound();
+  const index = structures.findIndex((s) => s.slug === slug);
+  if (index < 0) notFound();
+  const structure = structures[index];
+  const next = structures.length > 1 ? structures[(index + 1) % structures.length] : null;
 
-  const upcoming = (activites ?? []).filter((a) => a.type === "upcoming");
-  const past = (activites ?? []).filter((a) => a.type === "past");
+  // Une activité « à venir » dont la date est passée rejoint les souvenirs.
+  const isPast = (a: Activite & { type: string }) => a.type === "past" || isPastDate(a.date);
+  const upcoming: Activite[] = (activites ?? []).filter((a) => !isPast(a));
+  const past: Activite[] = (activites ?? []).filter(isPast);
+  const members = bureau ?? [];
+  const photos = galerie ?? [];
+  // La mission touche alors directement le dernier bloc, blanc lui aussi.
+  const onlyMission = Boolean(structure.mission) && !upcoming.length && !members.length && !structure.boardPhoto && !past.length && !photos.length;
 
   return (
     <div>
-      <PageHero
-        eyebrow="L'église organisée"
-        title="Nos structures"
-        description="Quatre structures portent la mission de l'église, chacune auprès d'un public particulier."
-      />
-
-      <Container className="py-10 pb-20 sm:py-[40px]">
-        <StructureTabs activeSlug={structure.slug} />
-
-        <div className="mt-11 grid grid-cols-1 items-start gap-10 lg:grid-cols-[1fr_0.8fr] lg:gap-[52px]">
-          <div>
-            <h2 className="font-serif text-3xl font-semibold tracking-[-0.01em] text-ink sm:text-[36px]">{structure.id_sigle}</h2>
-            <div className="mt-2 text-sm font-semibold text-red">{structure.full_name}</div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="rounded-full border border-border bg-white px-3.5 py-1.5 text-xs font-semibold text-ink">Public : {structure.public_cible}</span>
-              <span className="rounded-full border border-border bg-white px-3.5 py-1.5 text-xs font-semibold text-ink">Rendez-vous : {structure.rendez_vous}</span>
+      <section className="on-dark overflow-hidden bg-linear-to-b from-blue to-navy text-white">
+        <Container className="pb-16 pt-8 sm:pb-24 sm:pt-10">
+          <StructureTabs structures={structures} activeSlug={slug} />
+          <div className="mt-12 grid grid-cols-1 items-center gap-12 sm:mt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
+            <div>
+              <h1 className="font-display">
+                <span className="block text-[72px] font-bold leading-[0.9] tracking-[-0.03em] sm:text-[120px]">{structure.sigle}</span>
+                <span className="mt-5 block max-w-[24ch] text-balance text-[26px] font-light leading-tight sm:text-[36px]">{structure.name}</span>
+              </h1>
+              {structure.description ? (
+                <p className="mt-7 max-w-[56ch] text-base leading-relaxed text-on-dark-muted sm:text-lg">{structure.description}</p>
+              ) : null}
+              {structure.audience || structure.schedule ? (
+                <dl className="mt-10 flex flex-wrap gap-x-12 gap-y-6">
+                  {structure.audience ? <Fact icon="people" label="Pour qui">{structure.audience}</Fact> : null}
+                  {structure.schedule ? <Fact icon="calendar" label="Rendez-vous">{structure.schedule}</Fact> : null}
+                </dl>
+              ) : null}
+              <Button href={`/contact?structure=${slug}`} arrow className="mt-11">Rejoindre la structure</Button>
             </div>
-            <p className="mt-5 text-[15.5px] leading-[1.75] text-ink-muted">{structure.description}</p>
-            <p className="mt-3.5 text-[15.5px] leading-[1.75] text-ink-muted">{structure.mission}</p>
-            <Button href="/contact" variant="secondary" className="mt-7">Rejoindre cette structure</Button>
+            <div className="aspect-[5/4] overflow-hidden rounded-[28px]">
+              <img src={structurePhoto(structure)} alt={structure.photo ? `Photo de la structure ${structure.sigle}` : ""} className="h-full w-full object-cover" />
+            </div>
           </div>
-          {structure.photo_principale ? (
-            <img src={structure.photo_principale} alt={`Photo ${structure.id_sigle}`} className="h-[280px] w-full sm:h-[330px] rounded-2xl object-cover" />
-          ) : (
-            <ImagePlaceholder caption="Photo de la structure" className="h-[280px] w-full sm:h-[330px]" />
-          )}
-        </div>
+        </Container>
+      </section>
 
-        {/* Activités à venir */}
-        <section className="mt-[60px]">
-          <div className="text-xs font-bold uppercase tracking-[0.14em] text-red">Vie de la structure</div>
-          <h3 className="mt-2.5 font-serif text-[23px] font-semibold tracking-[-0.01em] text-ink sm:text-[27px]">Activités à venir</h3>
-          <div className="mt-6 grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
-            {upcoming.length === 0 ? (
-              <p className="text-sm text-ink-faint">Aucune activité à venir.</p>
-            ) : upcoming.map((a) => (
-              <ActivityCard key={a.id} activity={a} tone="upcoming" />
-            ))}
-          </div>
+      {structure.mission ? (
+        <Container className="py-20 sm:py-28">
+          <h2 className="font-display text-2xl font-light text-red sm:text-[30px]">Notre mission</h2>
+          <p
+            className={cn(
+              "mt-4 max-w-[34em] whitespace-pre-line text-pretty font-display text-ink",
+              structure.mission.length <= 320
+                ? "text-[26px] font-medium leading-[1.3] tracking-[-0.01em] sm:text-[38px]"
+                : "text-lg leading-relaxed sm:text-[22px] sm:leading-relaxed"
+            )}
+          >
+            {structure.mission}
+          </p>
+        </Container>
+      ) : null}
+
+      {upcoming.length > 0 ? (
+        <section className="bg-blue-tint">
+          <Container className="py-20 sm:py-28">
+            <SectionHeading lead="Les activités" title="à venir" />
+            <div
+              className={cn(
+                "mt-10 grid grid-cols-1 gap-6",
+                upcoming.length > 1 && "sm:grid-cols-2",
+                upcoming.length > 2 && upcoming.length !== 4 && "lg:grid-cols-3"
+              )}
+            >
+              {upcoming.map((a) => (
+                <ActivityCard key={a.id} activity={a} wide={upcoming.length === 1} />
+              ))}
+            </div>
+          </Container>
         </section>
+      ) : null}
 
-        {/* Activités passées */}
-        <section className="mt-[60px]">
-          <div className="text-xs font-bold uppercase tracking-[0.14em] text-red">Retour en images</div>
-          <h3 className="mt-2.5 font-serif text-[23px] font-semibold tracking-[-0.01em] text-ink sm:text-[27px]">Ce qui s&apos;est déjà vécu</h3>
-          <div className="mt-6 grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
-            {past.length === 0 ? (
-              <p className="text-sm text-ink-faint">Aucune activité passée.</p>
-            ) : past.map((a) => (
-              <ActivityCard key={a.id} activity={a} tone="past" />
-            ))}
-          </div>
-        </section>
+      {members.length > 0 || structure.boardPhoto ? (
+        <Container className="py-20 sm:py-28">
+          <SectionHeading lead="Ils la conduisent," title="le bureau" />
+          {structure.boardPhoto ? (
+            <div className="photo-open mt-10 overflow-hidden rounded-[28px]">
+              <img src={structure.boardPhoto} alt={`Le bureau de la structure ${structure.sigle}`} loading="lazy" className="h-[280px] w-full object-cover sm:h-[480px]" />
+            </div>
+          ) : null}
+          {members.length > 0 ? (
+            <ul className="mt-10 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {members.map((m) => {
+                const name = filled(m.nom);
+                return (
+                  <li key={m.id} className="flex items-center gap-5">
+                    {m.photo ? (
+                      <img src={m.photo} alt="" loading="lazy" className="h-24 w-24 flex-none rounded-full object-cover" />
+                    ) : (
+                      <span className="flex h-24 w-24 flex-none items-center justify-center rounded-full bg-blue-tint text-blue">
+                        <Icon name="people" variant="Bold" size={32} />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="font-display text-xl font-semibold leading-tight text-ink">{name ?? m.role}</h3>
+                      {name ? <p className="mt-1 text-[15px] font-medium text-red">{m.role}</p> : null}
+                      {filled(m.mission) ? <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">{m.mission}</p> : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </Container>
+      ) : null}
 
-        {/* Bureau */}
-        <section className="mt-[60px]">
-          <div className="text-xs font-bold uppercase tracking-[0.14em] text-red">Ils la conduisent</div>
-          <h3 className="mt-2.5 font-serif text-[23px] font-semibold tracking-[-0.01em] text-ink sm:text-[27px]">Le bureau de la structure</h3>
-          {structure.photo_bureau ? (
-            <img src={structure.photo_bureau} alt={`Bureau ${structure.id_sigle}`} className="mt-6 h-[280px] w-full sm:h-[320px] rounded-2xl object-cover" />
-          ) : (
-            <ImagePlaceholder caption="Photo d'ensemble du bureau de la structure" className="mt-6 h-[280px] w-full sm:h-[320px]" />
-          )}
-          <div className="mt-[18px] grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
-            {(bureau ?? []).length === 0 ? (
-              <p className="text-sm text-ink-faint">Aucun membre du bureau renseigné.</p>
-            ) : (bureau ?? []).map((m) => (
-              <div key={m.id} className="flex items-center gap-[18px] rounded-2xl border border-border bg-white p-6">
-                {m.photo ? (
-                  <img src={m.photo} alt={m.nom} className="h-[86px] w-[86px] flex-none rounded-full object-cover" />
-                ) : (
-                  <ImagePlaceholder caption="Photo" shape="circle" className="h-[86px] w-[86px] flex-none" />
-                )}
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-blue">{m.role}</div>
-                  <div className="mt-1.5 text-[14.5px] font-semibold text-ink">{m.nom || "Nom à compléter"}</div>
-                  <div className="mt-1.5 text-[12.5px] leading-relaxed text-ink-muted">{m.mission}</div>
-                </div>
+      {past.length > 0 || photos.length > 0 ? (
+        <section className="on-dark bg-navy text-white">
+          <Container className="py-20 sm:py-28">
+            <SectionHeading lead="Ce que nous avons vécu," title="nos souvenirs" tone="dark" />
+            {past.length > 0 ? (
+              <ul className="mt-10 border-t border-white/20">
+                {past.map((a) => (
+                  <li key={a.id} className="grid grid-cols-[88px_1fr] items-center gap-x-5 gap-y-1 border-b border-white/20 py-5 sm:grid-cols-[140px_1fr_auto] sm:gap-x-8">
+                    {a.photo ? (
+                      <img src={a.photo} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-2xl object-cover" />
+                    ) : (
+                      <span className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl bg-navy-soft text-on-dark-muted">
+                        <Icon name="calendar" variant="Bold" size={24} />
+                      </span>
+                    )}
+                    <div>
+                      <h3 className="font-display text-xl font-semibold leading-tight sm:text-2xl">{a.title}</h3>
+                      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-on-dark-muted">{a.description}</p>
+                    </div>
+                    {filled(a.date) ? <p className="font-num text-[15px] text-on-dark-muted max-sm:col-start-2">{a.date}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {photos.length > 0 ? (
+              <div className="mt-12 columns-2 gap-3 sm:gap-4 lg:columns-3">
+                {photos.map((p) => (
+                  <img key={p.id} src={p.url} alt="" loading="lazy" className="mb-3 w-full break-inside-avoid rounded-[20px] sm:mb-4 sm:rounded-[24px]" />
+                ))}
               </div>
-            ))}
-          </div>
+            ) : null}
+          </Container>
         </section>
+      ) : null}
 
-        {/* Galerie */}
-        <section className="mt-[60px]">
-          <div className="text-xs font-bold uppercase tracking-[0.14em] text-red">En images</div>
-          <h3 className="mt-2.5 font-serif text-[23px] font-semibold tracking-[-0.01em] text-ink sm:text-[27px]">Galerie de la structure</h3>
-          {(galerie ?? []).length === 0 ? (
-            <div className="mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <ImagePlaceholder key={i} caption="Photo" className="h-[190px] w-full" />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-              {(galerie ?? []).map((p) => (
-                <img key={p.id} src={p.url} alt="" className="h-[190px] w-full object-cover rounded-2xl" />
-              ))}
-            </div>
-          )}
-          <Notice className="mt-[26px] max-w-[720px]">
-            Gérez le contenu de cette structure depuis le tableau de bord administrateur.
-          </Notice>
-        </section>
+      <Container className={cn("grid grid-cols-1 gap-6 pb-20 sm:pb-28 lg:grid-cols-2", !onlyMission && "pt-20 sm:pt-28")}>
+        <div className="flex flex-col items-start justify-center rounded-[28px] bg-blue-tint p-8 sm:p-12">
+          <h2 className="font-display text-[34px] leading-[1.08] tracking-[-0.02em] text-ink sm:text-[46px]">
+            <span className="block font-light">Envie de</span>
+            <span className="block font-bold">nous rejoindre&nbsp;?</span>
+          </h2>
+          <p className="mt-4 max-w-[44ch] text-base leading-relaxed text-ink-muted sm:text-[17px]">
+            Laissez-nous un message : nous vous mettrons en lien avec la structure {structure.sigle}.
+          </p>
+          <Button href={`/contact?structure=${slug}`} arrow className="mt-7">Écrire un message</Button>
+        </div>
+        {next ? <StructureCard structure={next} lead="Découvrir aussi" className="min-h-[380px]" /> : null}
       </Container>
+    </div>
+  );
+}
+
+function Fact({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-4">
+      <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-white text-blue">
+        <Icon name={icon} variant="Bold" size={22} />
+      </span>
+      <div>
+        <dt className="text-sm text-on-dark-muted">{label}</dt>
+        <dd className="text-base font-semibold">{children}</dd>
+      </div>
     </div>
   );
 }

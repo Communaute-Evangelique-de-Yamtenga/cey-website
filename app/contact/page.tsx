@@ -1,82 +1,103 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/Card";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { Container } from "@/components/ui/Container";
 import { PageHero } from "@/components/ui/PageHero";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { SocialIcon, type SocialNetwork } from "@/components/ui/SocialIcon";
+import { structures } from "@/lib/content/structures";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Contact" };
 
-export default async function ContactPage() {
+function InfoRow({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-5">
+      <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-red">
+        <Icon name={icon} variant="Bold" size={22} />
+      </span>
+      <div>
+        <dt className="text-[15px] text-on-dark-muted">{label}</dt>
+        <dd className="mt-1 text-[17px] font-medium leading-relaxed">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ structure?: string | string[] }> }) {
+  const { structure: slug } = await searchParams;
+  const structure = structures.find((s) => s.slug === slug);
   const supabase = await createClient();
   const { data: infos } = await supabase.from("infos_contact").select("*").limit(1).single();
   const { data: localisations } = await supabase.from("localisations").select("*").eq("type", "principal").limit(1).single();
 
+  const networks = ([
+    { name: "Facebook", href: infos?.facebook },
+    { name: "YouTube", href: infos?.youtube },
+    { name: "TikTok", href: infos?.tiktok },
+  ] satisfies { name: SocialNetwork; href?: string }[]).filter((n) => n.href && n.href !== "#");
+
   return (
     <div>
       <PageHero
-        eyebrow="À votre écoute"
         title="Nous contacter"
         description="Une question, une demande de prière, une visite ? Écrivez-nous ou passez nous voir."
+        image="/photos/adoration.webp"
       />
 
-      <Container className="grid grid-cols-1 gap-11 py-14 pb-20 sm:py-[56px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-[52px]">
-        <Card className="p-6 sm:p-8">
-          <ContactForm />
-        </Card>
+      <Container className="grid grid-cols-1 gap-14 py-20 sm:py-28 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
+        <ContactForm
+          key={structure?.slug}
+          defaultMessage={structure ? `Bonjour, je souhaite rejoindre la structure ${structure.id} (${structure.full}).\n\n` : ""}
+        />
 
-        <div>
-          {localisations?.iframe_url && (
-            <iframe
-              src={localisations.iframe_url}
-              className="h-[360px] w-full rounded-xl"
-              style={{ border: 0 }}
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          )}
-          <div className="mt-6 flex flex-col gap-4">
+        <div className="on-dark self-start rounded-[28px] bg-navy p-8 text-white sm:p-10">
+          <dl className="space-y-8">
             {infos?.adresse && (
-              <div className="flex gap-3.5">
-                <span className="w-[86px] flex-none pt-0.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-red">Adresse</span>
-                <span className="text-sm font-medium leading-relaxed text-ink">{infos.adresse}</span>
-              </div>
+              <InfoRow icon="pin" label="Adresse">
+                {infos.adresse}
+                <Link href="/#Annexe_localisaion" className="mt-1 flex min-h-10 items-center text-[15px] font-medium underline underline-offset-[5px]">
+                  Voir les annexes
+                </Link>
+              </InfoRow>
             )}
-            {infos?.telephone && (
-              <div className="flex gap-3.5">
-                <span className="w-[86px] flex-none pt-0.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-red">Téléphone</span>
-                <span className="text-sm font-medium leading-relaxed text-ink">{infos.telephone}</span>
-              </div>
+            {infos?.telephone && <InfoRow icon="phone" label="Téléphone">{infos.telephone}</InfoRow>}
+            {infos?.horaires && (
+              <InfoRow icon="clock" label="Horaires d'accueil">
+                <span className="whitespace-pre-line">{infos.horaires}</span>
+              </InfoRow>
             )}
-            <div className="flex gap-3.5">
-              <span className="w-[86px] flex-none text-[11px] font-extrabold uppercase tracking-[0.1em] text-red">Annexes</span>
-              <a href="/#Annexe_localisaion" className="text-sm font-medium text-blue hover:text-red">Voir les annexes</a>
-            </div>
-            <div className="flex items-center gap-3.5">
-              <span className="w-[86px] flex-none text-[11px] font-extrabold uppercase tracking-[0.1em] text-red">Réseaux</span>
-              <div className="flex gap-2">
-                {infos?.facebook && infos.facebook !== "#" && (
-                  <a href={infos.facebook} className="rounded-full bg-blue px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-dark">Facebook</a>
-                )}
-                {infos?.youtube && infos.youtube !== "#" && (
-                  <a href={infos.youtube} className="rounded-full bg-red px-3.5 py-1.5 text-xs font-bold text-white hover:bg-red-dark">YouTube</a>
-                )}
-                {infos?.tiktok && infos.tiktok !== "#" && (
-                  <a href={infos.tiktok} className="rounded-full bg-navy px-3.5 py-1.5 text-xs font-bold text-white hover:bg-navy-soft">TikTok</a>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {infos?.horaires && (
-            <Card className="mt-[26px] px-5 py-[18px]">
-              <div className="text-xs font-bold uppercase tracking-[0.12em] text-blue">Horaires d&apos;accueil</div>
-              <div className="mt-2 text-[13.5px] leading-relaxed text-ink-muted whitespace-pre-line">{infos.horaires}</div>
-            </Card>
-          )}
+            {networks.length > 0 && (
+              <InfoRow icon="network" label="Réseaux">
+                <span className="mt-2 flex flex-wrap gap-2.5">
+                  {networks.map((n) => (
+                    <Button key={n.name} href={n.href} variant="ghost" size="sm">
+                      <SocialIcon name={n.name} size={18} />
+                      {n.name}
+                    </Button>
+                  ))}
+                </span>
+              </InfoRow>
+            )}
+          </dl>
         </div>
       </Container>
+
+      {localisations?.iframe_url && (
+        <Container className="pb-20 sm:pb-28">
+          <iframe
+            src={localisations.iframe_url}
+            title="Carte du temple principal"
+            className="h-[380px] w-full rounded-[28px] bg-blue-tint sm:h-[520px]"
+            style={{ border: 0 }}
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        </Container>
+      )}
     </div>
   );
 }

@@ -12,9 +12,9 @@ export function Pill({
     <button
       type="button"
       className={cn(
-        "cursor-pointer rounded-full border-[1.5px] px-4 py-2.5 font-sans text-[12.5px] font-bold transition-colors",
+        "cursor-pointer rounded-full min-h-11 border px-5 text-[15px] font-medium transition-colors",
         active
-          ? "border-navy bg-navy text-white"
+          ? "border-blue bg-blue text-white"
           : "border-border-strong bg-white text-ink hover:border-ink",
         className
       )}

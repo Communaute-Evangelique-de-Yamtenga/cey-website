@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { Container } from "@/components/ui/Container";
-import { Card } from "@/components/ui/Card";
-import { Notice } from "@/components/ui/Notice";
+import { Icon } from "@/components/ui/Icon";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { ProgramList } from "@/components/events/ProgramList";
 import { PageHero } from "@/components/ui/PageHero";
 import { EventCard } from "@/components/events/EventCard";
 
@@ -18,60 +19,49 @@ export default async function EvenementsPage() {
   return (
     <div>
       <PageHero
-        eyebrow="Agenda"
-        title="Événements & programme"
+        title={<><span className="font-light">Événements</span> &amp; programme</>}
         description="Le rythme de la semaine, les grands rendez-vous et les programmes spéciaux."
+        image="/photos/ecoute.webp"
       />
 
-      <Container className="grid grid-cols-1 gap-11 py-14 pb-20 sm:py-[56px] lg:grid-cols-[0.9fr_1.1fr] lg:gap-[52px]">
-        <div>
-          <h2 className="font-serif text-2xl font-semibold tracking-[-0.01em] text-ink sm:text-[26px]">
-            Programme standard
-          </h2>
-          <Card className="mt-5 overflow-hidden">
-            {(!weeklyProgram || weeklyProgram.length === 0) ? (
-              <p className="text-sm text-ink-faint p-5">Aucun programme pour le moment.</p>
-            ) : weeklyProgram.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-20 border-t border-border-soft px-[22px] py-4 first:border-t-0"
-              >
-                <span className="w-[86px] flex-none text-[11.5px] font-extrabold uppercase tracking-[0.1em] text-red">
-                  {item.day}
-                </span>
-                <span className="flex-1 text-[14.5px] font-semibold text-ink">{item.title}</span>
-                <span className="whitespace-nowrap text-[13px] font-semibold text-ink-muted">
-                  {item.hours}
-                </span>
+      <section className="bg-blue-tint">
+        <Container className="grid grid-cols-1 gap-10 py-20 sm:py-28 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
+          {/* Le titre ne colle que dans sa propre colonne : il ne peut pas passer sous les cartes. */}
+          <div>
+            <SectionHeading lead="Les prochains" title="grands rendez-vous" className="lg:sticky lg:top-36" />
+          </div>
+          <div className="flex flex-col gap-4">
+            {(!upcomingEvents || upcomingEvents.length === 0) ? (
+              <p className="text-ink-muted">Aucun événement à venir.</p>
+            ) : upcomingEvents.map((event) => (
+              <div key={event.id} className="reveal">
+                <EventCard event={{
+                  day: new Date(event.date).getDate().toString().padStart(2, "0"),
+                  month: new Date(event.date).toLocaleDateString("fr-FR", { month: "short" }).toUpperCase().replace(".", ""),
+                  title: event.title,
+                  description: event.description,
+                  tag: event.tag,
+                  tagAccent: event.tag_accent,
+                }} />
               </div>
             ))}
-          </Card>
-          <Notice className="mt-[22px]">
-            <div className="text-[13px] font-bold">Programmes imprévus</div>
-            <div className="mt-1">
+          </div>
+        </Container>
+      </section>
+
+      <Container className="py-20 sm:py-28">
+        <SectionHeading lead="Chaque semaine," title="le programme standard" />
+        <div className="mt-11">
+          <ProgramList items={weeklyProgram} />
+        </div>
+        <div className="mt-11 flex items-start gap-5 rounded-[28px] bg-red p-7 text-white sm:items-center sm:p-8">
+          <Icon name="announce" variant="Bold" size={38} className="flex-none" />
+          <div>
+            <h3 className="font-display text-[22px] font-semibold">Programmes imprévus</h3>
+            <p className="mt-1 max-w-[70ch] text-[15px] leading-relaxed">
               Les changements de dernière minute sont annoncés sur le bandeau d&apos;annonces de
               l&apos;accueil et sur nos réseaux.
-            </div>
-          </Notice>
-        </div>
-
-        <div>
-          <h2 className="font-serif text-2xl font-semibold tracking-[-0.01em] text-ink sm:text-[26px]">
-            À venir
-          </h2>
-          <div className="mt-5 flex flex-col gap-4">
-            {(!upcomingEvents || upcomingEvents.length === 0) ? (
-              <p className="text-sm text-ink-faint">Aucun événement à venir.</p>
-            ) : upcomingEvents.map((event) => (
-              <EventCard key={event.id} event={{
-                day: new Date(event.date).getDate().toString(),
-                month: new Date(event.date).toLocaleDateString("fr-FR", { month: "short" }).toUpperCase(),
-                title: event.title,
-                description: event.description,
-                tag: event.tag,
-                tagAccent: event.tag_accent,
-              }} />
-            ))}
+            </p>
           </div>
         </div>
       </Container>

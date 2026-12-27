@@ -1,94 +1,128 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Container } from "@/components/ui/Container";
-import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
-import { PageHero } from "@/components/ui/PageHero";
+import { TextLink } from "@/components/ui/TextLink";
+import { OrangeMoneyCard } from "@/components/projet/OrangeMoneyCard";
 import { SupportForm } from "@/components/projet/SupportForm";
-import { constructionProject } from "@/lib/content/construction";
+import { PhotoRail } from "@/components/projet/PhotoRail";
+import { VideoPlayer } from "@/components/projet/VideoPlayer";
+import { chantier, etapes, facade, videos, vues } from "@/lib/content/construction";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/cn";
 
-export const metadata: Metadata = { title: "Projet de construction" };
-
-const STATUS_STYLES = {
-  done: "bg-blue text-white",
-  current: "bg-blue text-white",
-  upcoming: "bg-border-strong text-white",
-} as const;
+export const metadata: Metadata = {
+  title: "Bâtissons le nouveau temple",
+  description: "Découvrez la maquette et l'avancement du nouveau temple de la Communauté Évangélique de Yamtenga, et contribuez par Orange Money.",
+};
 
 export default async function ProjetPage() {
   const supabase = await createClient();
   const [{ data: chantierPhotos }, { data: templeData }] = await Promise.all([
     supabase.from("chantier_photos").select("id, url, caption").order("ordre", { ascending: true }),
-    supabase.from("temple_image").select("url, caption").limit(1).single(),
+    supabase.from("temple_image").select("url, caption").order("updated_at", { ascending: false }).limit(1),
   ]);
-  const templeImage = templeData ?? null;
-  const photos = chantierPhotos ?? [];
+  // Image et photos ajoutées depuis le dashboard, en complément des visuels du site.
+  const temple = templeData?.[0] ?? null;
+  const photos = [...(chantierPhotos ?? []).map((p) => ({ url: p.url, caption: p.caption ?? "" })), ...chantier];
 
   return (
     <div>
-      <PageHero
-        eyebrow="Projet de construction"
-        title="Le nouveau temple"
-        description="Un lieu de culte plus grand pour une communauté qui grandit. Découvrez le chantier et choisissez votre manière de contribuer."
-      />
-
-      <Container className="py-14 pb-20 sm:py-[56px]">
-        {/* Image du nouveau temple */}
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-red mb-3">Vue principale du nouveau temple</p>
-        {templeImage ? (
-          <div className="relative overflow-hidden rounded-2xl mb-8">
-            <Image src={templeImage.url} alt={templeImage.caption || "Nouveau temple"} width={1200} height={420} className="h-[320px] sm:h-[420px] w-full object-cover" />
-            {templeImage.caption && (
-              <div className="absolute bottom-0 left-0 right-0 bg-black/40 px-3 py-2 text-xs text-white">{templeImage.caption}</div>
-            )}
-          </div>
-        ) : (
-          <ImagePlaceholder caption="Maquette ou vue principale du nouveau temple" className="h-[320px] sm:h-[420px] mb-8" />
-        )}
-
-        {/* Photos du chantier */}
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-red mb-3">Photos du chantier</p>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-8">
-          {photos.slice(0, 3).map((p) => (
-            <div key={p.id} className="relative overflow-hidden rounded-2xl">
-              <Image src={p.url} alt={p.caption || "Photo du chantier"} width={600} height={200} className="h-[200px] w-full object-cover" />
-              {p.caption && (
-                <div className="absolute bottom-0 left-0 right-0 bg-black/40 px-3 py-2 text-xs text-white">{p.caption}</div>
-              )}
-            </div>
-          ))}
-          {photos.length < 3 && Array.from({ length: 3 - photos.length }).map((_, i) => (
-            <ImagePlaceholder key={i} caption="Photo du chantier" className="h-[200px]" />
-          ))}
-        </div>
-
-        <div id="soutenir" />
-
-        <div className="mt-14 grid grid-cols-1 items-start gap-11 lg:grid-cols-[0.9fr_1.1fr] lg:gap-[52px]">
+      <section className="on-dark bg-navy">
+        <Container className="grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-24">
           <div>
-            <h2 className="font-serif text-[26px] font-semibold tracking-[-0.01em] text-ink sm:text-[28px]">
-              Où en est le projet ?
-            </h2>
-            <div className="mt-7 flex flex-col gap-3.5">
-              {constructionProject.milestones.map((m, i) => (
-                <div key={m.label} className="flex items-start gap-3.5">
-                  <span className={cn("flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full text-xs font-extrabold", STATUS_STYLES[m.status])}>
-                    {i + 1}
-                  </span>
-                  <div className="text-sm leading-relaxed text-ink-muted">
-                    <strong className="font-bold text-ink">{m.label}</strong> — {m.detail}
-                  </div>
-                </div>
-              ))}
+            <h1 className="font-display text-[46px] font-bold leading-[1.02] tracking-[-0.025em] text-white sm:text-[64px] xl:text-[76px]">
+              <span className="block font-light">Bâtissons</span>le nouveau temple
+            </h1>
+            <p className="mt-6 max-w-[46ch] text-base leading-relaxed text-on-dark-muted sm:text-lg">
+              Le chantier a commencé à Yamtenga. Chaque don, petit ou grand, nous rapproche du jour où nous y louerons Dieu ensemble.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+              <Button href="#soutenir" arrow>Contribuer maintenant</Button>
+              <TextLink href="#visite" tone="dark">Visiter le futur temple</TextLink>
             </div>
           </div>
-          <Card className="p-6 sm:p-8">
-            <SupportForm />
-          </Card>
-        </div>
-      </Container>
+          <figure>
+            <Image
+              src={temple?.url ?? facade.url}
+              alt={temple ? temple.caption || "Nouveau temple" : facade.alt}
+              width={1600}
+              height={900}
+              priority
+              sizes="(min-width: 1024px) 680px, 100vw"
+              className="aspect-[16/11] w-full rounded-[28px] object-cover"
+            />
+            <figcaption className="mt-3 text-[15px] text-on-dark-muted">{temple?.caption || "Le futur temple, en image de synthèse"}</figcaption>
+          </figure>
+        </Container>
+      </section>
+
+      <section className="bg-red text-white">
+        <Container className="py-16 sm:py-24">
+          <figure className="reveal mx-auto max-w-[980px] text-center">
+            <blockquote className="text-balance font-display text-[30px] font-light leading-[1.2] tracking-[-0.015em] sm:text-[44px] lg:text-[54px]">
+              «&nbsp;Montez sur la montagne, apportez du bois, <strong className="font-bold">et bâtissez la maison</strong>&nbsp;: j&apos;en aurai de la joie, et je serai glorifié, dit l&apos;Éternel.&nbsp;»
+            </blockquote>
+            <figcaption className="mt-7 text-lg font-semibold">Aggée 1:8</figcaption>
+          </figure>
+        </Container>
+      </section>
+
+      <section id="chantier" className="scroll-mt-20">
+        <Container className="py-20 sm:py-28">
+          <SectionHeading lead="Aujourd'hui," title="le chantier avance" description="Au sol, on reconnaît déjà la forme du futur temple. Voici le terrain, vu du ciel." />
+          <PhotoRail label="Photos du chantier" photos={photos} className="mt-10" />
+
+          <ol className="mt-12 grid gap-5 md:grid-cols-3">
+            {etapes.map((etape) => {
+              const current = etape.status === "current";
+              return (
+                <li key={etape.label} className={cn("rounded-[28px] p-7", current ? "bg-blue text-white" : "bg-blue-tint text-ink")}>
+                  <p className={cn("flex items-center gap-2.5 text-[15px] font-medium", current ? "text-white" : "text-ink-muted")}>
+                    <Icon name={current ? "timer" : "clock"} variant="Bold" size={24} />
+                    {current ? "En cours" : "À venir"}
+                  </p>
+                  <h3 className="mt-7 font-display text-[26px] font-semibold leading-tight">{etape.label}</h3>
+                  <p className={cn("mt-2 text-base leading-relaxed", current ? "text-on-dark-muted" : "text-ink-muted")}>{etape.detail}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </Container>
+      </section>
+
+      <section id="visite" className="on-dark scroll-mt-20 overflow-hidden bg-navy">
+        <Container className="py-20 sm:py-28">
+          <SectionHeading tone="dark" lead="Demain," title="la maison que nous bâtissons" description="Entrez, avancez dans l'allée, montez à la tribune : voici le temple tel qu'il sera une fois terminé." />
+          <VideoPlayer video={videos.temple} className="mt-10" />
+          <PhotoRail tone="dark" label="Vues du futur temple" photos={vues} className="mt-14" />
+          <div className="mt-20 grid items-center gap-8 border-t border-white/20 pt-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+            <div>
+              <h3 className="font-display text-[30px] leading-[1.1] tracking-[-0.02em] text-white sm:text-[40px]">
+                <span className="block font-light">Et aussi,</span>
+                <span className="block font-bold">un centre de formation</span>
+              </h3>
+              <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-on-dark-muted sm:text-[17px]">
+                Un bâtiment sur deux niveaux accompagnera le temple.
+              </p>
+              <Button href="#soutenir" arrow className="mt-7">Contribuer maintenant</Button>
+            </div>
+            <VideoPlayer video={videos.formation} />
+          </div>
+        </Container>
+      </section>
+
+      <section id="soutenir" className="scroll-mt-20 bg-blue-tint">
+        <Container className="py-20 sm:py-28">
+          <SectionHeading lead="Apportez" title="votre pierre" description="Envoyez votre don directement au numéro Orange Money de l'église, du montant que vous voulez." />
+          <div className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+            <div className="lg:sticky lg:top-36"><OrangeMoneyCard /></div>
+            <div className="rounded-[28px] bg-white p-6 sm:p-10"><SupportForm /></div>
+          </div>
+        </Container>
+      </section>
     </div>
   );
 }

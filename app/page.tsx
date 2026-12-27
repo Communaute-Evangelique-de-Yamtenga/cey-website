@@ -1,4 +1,6 @@
 import { Hero } from "@/components/home/Hero";
+import { NowPlaying } from "@/components/home/NowPlaying";
+import { Marquee } from "@/components/home/Marquee";
 import { DailyBread } from "@/components/home/DailyBread";
 import { AnnouncementsBanner } from "@/components/home/AnnouncementsBanner";
 import { WeeklyProgram } from "@/components/home/WeeklyProgram";
@@ -16,8 +18,10 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <DailyBread />
+      <Marquee />
+      <NowPlaying />
       <AnnouncementsBanner />
+      <DailyBread />
       <WeeklyProgram />
       <UpcomingEvents />
       <MediaTeaser />

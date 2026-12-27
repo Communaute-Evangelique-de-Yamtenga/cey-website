@@ -12,6 +12,7 @@ export const searchIndex: SearchEntry[] = [
   { title: "Accueil", kind: "Page", href: "/" },
   { title: "Projet de construction — le nouveau temple", kind: "Page", href: "/projet" },
   { title: "Événements & programme de la semaine", kind: "Page", href: "/evenements" },
+  { title: "Nos structures", kind: "Page", href: "/structures" },
   { title: "Nos pasteurs", kind: "Page", href: "/pasteurs" },
   { title: "Nous contacter — localisation & annexes", kind: "Page", href: "/contact" },
   { title: "Médiathèque", kind: "Page", href: "/medias" },
@@ -19,7 +20,7 @@ export const searchIndex: SearchEntry[] = [
   { title: "Guide annuel du lecteur de la Bible — Pain quotidien", kind: "Ressource", href: "/" },
   { title: "Étude thématique de la Parole de Dieu — Pain quotidien", kind: "Ressource", href: "/" },
   ...structures.map((s) => ({
-    title: `Structure ${s.id}`,
+    title: `${s.id} — ${s.full}`,
     kind: "Structure",
     href: `/structures/${s.slug}`,
   })),

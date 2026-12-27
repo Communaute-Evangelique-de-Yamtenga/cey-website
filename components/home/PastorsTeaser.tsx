@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { TextLink } from "@/components/ui/TextLink";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,26 +14,29 @@ export async function PastorsTeaser() {
     .order("id", { ascending: true });
 
   return (
-    <Container className="py-16 text-center sm:py-[76px]">
-      <SectionHeading eyebrow="Ils veillent sur l'église" title="Nos pasteurs" align="center" />
-      <div className="mt-9 flex flex-wrap justify-center gap-9 gap-x-11">
+    <Container className="py-20 text-center sm:py-28">
+      <SectionHeading lead="Ils veillent sur l'église," title="nos pasteurs" align="center" />
+      <div className="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-10">
         {(pastors ?? []).map((p) => (
-          <div key={p.id} className="flex w-[132px] flex-col items-center gap-3.5">
-            {p.photo ? (
-              <img src={p.photo} alt={p.name} className="h-[126px] w-[126px] rounded-full object-cover" />
-            ) : (
-              <ImagePlaceholder caption="Photo" shape="circle" className="h-[126px] w-[126px]" />
-            )}
-            <div>
-              <div className="text-sm font-bold text-ink">{p.role}</div>
-              <div className="mt-0.5 text-xs italic text-ink-faint">{p.name}</div>
+          <div key={p.id} className="group w-[150px] sm:w-[184px]">
+            <div className="aspect-[4/5] overflow-hidden rounded-[24px] bg-blue-tint">
+              {p.photo ? (
+                <img
+                  src={p.photo}
+                  alt={p.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover object-top transition-transform duration-700 ease-out-expo group-hover:scale-105"
+                />
+              ) : (
+                <ImagePlaceholder caption="Photo" className="h-full w-full" />
+              )}
             </div>
+            <h3 className="mt-4 font-display text-lg font-semibold leading-tight text-ink">{p.name}</h3>
+            <p className="mt-1 text-sm text-ink-muted">{p.role}</p>
           </div>
         ))}
       </div>
-      <Link href="/pasteurs" className="mt-7 inline-block text-[13.5px] font-bold text-blue hover:text-red">
-        Faire connaissance →
-      </Link>
+      <TextLink href="/pasteurs" className="mt-9">Faire connaissance</TextLink>
     </Container>
   );
 }

@@ -1,15 +1,15 @@
+import { SocialIcon, type SocialNetwork } from "@/components/ui/SocialIcon";
 import { cn } from "@/lib/cn";
 
-const NETWORKS = [
-  { label: "f", name: "Facebook", href: "https://www.facebook.com/communauteevangeliquedeyamtenga", hoverBg: "hover:bg-blue" },
-  { label: "yt", name: "YouTube", href: "https://www.youtube.com/@egliseadcey", hoverBg: "hover:bg-red" },
-  { label: "tk", name: "TikTok", href: undefined, hoverBg: "hover:bg-blue" },
+const NETWORKS: { name: SocialNetwork; href?: string }[] = [
+  { name: "Facebook", href: "https://www.facebook.com/communauteevangeliquedeyamtenga" },
+  { name: "YouTube", href: "https://www.youtube.com/@egliseadcey" },
+  { name: "TikTok", href: undefined },
 ];
 
 export function SocialLinks({ size = "sm", liveUrl }: { size?: "sm" | "md"; liveUrl?: string }) {
-  const dimension = size === "sm" ? "h-[22px] w-[22px] text-[10px]" : "h-[30px] w-[30px] text-[11px]";
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn("flex items-center", size === "sm" ? "-mr-2 gap-1" : "gap-2.5")}>
       {NETWORKS.map((n) => (
         <a
           key={n.name}
@@ -18,13 +18,11 @@ export function SocialLinks({ size = "sm", liveUrl }: { size?: "sm" | "md"; live
           rel="noreferrer"
           aria-label={liveUrl ? `Voir le live sur ${n.name}` : n.name}
           className={cn(
-            "inline-flex items-center justify-center rounded-md bg-white/10 font-bold text-white transition-colors",
-            dimension,
-            n.hoverBg,
-            liveUrl && "ring-1 ring-red/60"
+            "inline-flex flex-none items-center justify-center rounded-full text-white transition-colors duration-300 hover:bg-white hover:text-red",
+            size === "sm" ? "h-9 w-9" : "h-12 w-12 bg-white/12"
           )}
         >
-          <img src={`/logos-icônes/${n.label}.png`} alt={n.name} className="h-full w-full object-contain" />
+          <SocialIcon name={n.name} size={size === "sm" ? 18 : 21} />
         </a>
       ))}
     </div>
