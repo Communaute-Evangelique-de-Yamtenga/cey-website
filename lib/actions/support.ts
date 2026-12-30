@@ -81,15 +81,18 @@ async function sendToChurch(subject: string, rows: [string, string][]) {
     .map(([label, value]) => `<tr><th align="left" valign="top" style="padding:8px 24px 8px 0;font-weight:normal;color:#555">${escapeHtml(label)}</th><td style="padding:8px 0;font-weight:bold">${escapeHtml(value).replace(/\n/g, "<br>")}</td></tr>`)
     .join("");
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://cey-website.vercel.app";
+  const header = `<table cellspacing="0" style="margin-bottom:24px"><tr><td><img src="${siteUrl}/logo-mail.png" width="72" height="72" alt="Logo CEY" style="display:block"></td><td style="padding-left:16px;font-size:18px;font-weight:bold;color:#272f8f">Communauté Évangélique<br>de Yamtenga</td></tr></table>`;
+
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { accept: "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json" },
     body: JSON.stringify({
-      sender: { name: "Site C.E.Y", email: PASSWORD_RESET_FROM_EMAIL },
+      sender: { name: "CEY Website", email: PASSWORD_RESET_FROM_EMAIL },
       to: [{ email: CONTACT_EMAIL }],
       subject,
       textContent: rows.map(([label, value]) => `${label} : ${value}`).join("\n"),
-      htmlContent: `<h2>Soutien au nouveau temple</h2><table cellspacing="0">${cells}</table><p>Envoyé depuis la page « Soutenir le projet ». Aucun paiement n'a été prélevé par le site.</p>`,
+      htmlContent: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#11143b">${header}<h2 style="margin:0 0 12px;font-size:20px">Soutien au nouveau temple</h2><table cellspacing="0">${cells}</table><p style="margin-top:24px;color:#555">Envoyé depuis la page « Soutenir le projet ». Aucun paiement n'a été prélevé par le site.</p></div>`,
     }),
     signal: AbortSignal.timeout(15_000),
   });
