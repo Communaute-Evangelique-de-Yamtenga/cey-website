@@ -31,7 +31,8 @@ export function VideoModal({ videoId, source, url, title, onClose }: Props) {
       className="on-dark fixed inset-0 z-100 flex animate-fade-up items-center justify-center bg-navy/92 p-4"
       onClick={onClose}
     >
-      <div className="w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
+      {/* 7.5rem : marges du fond et titre. La largeur suit la hauteur, pour que la vidéo tienne en entier. */}
+      <div className="w-[min(100%,64rem,calc((100dvh-7.5rem)*16/9))]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between gap-5">
           <p className="line-clamp-2 text-left font-display text-lg font-semibold text-white sm:text-2xl">{title}</p>
           <button

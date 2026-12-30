@@ -8,7 +8,9 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StructureTabs } from "@/components/structures/StructureTabs";
 import { StructureCard, structurePhoto } from "@/components/structures/StructureCard";
 import { ActivityCard, type Activite } from "@/components/structures/ActivityCard";
+import { PhotoPlaceholder } from "@/components/structures/PhotoPlaceholder";
 import { cn } from "@/lib/cn";
+import { bureauRoles } from "@/lib/content/structures";
 import { filled, getStructures, isPastDate } from "@/lib/structures";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,10 +44,12 @@ export default async function StructurePage({ params }: Params) {
   const isPast = (a: Activite & { type: string }) => a.type === "past" || isPastDate(a.date);
   const upcoming: Activite[] = (activites ?? []).filter((a) => !isPast(a));
   const past: Activite[] = (activites ?? []).filter(isPast);
-  const members = bureau ?? [];
   const photos = galerie ?? [];
-  // La mission touche alors directement le dernier bloc, blanc lui aussi.
-  const onlyMission = Boolean(structure.mission) && !upcoming.length && !members.length && !structure.boardPhoto && !past.length && !photos.length;
+  // Toutes les structures ont les mêmes blocs : une liste vide garde sa place, en attendant d'être remplie.
+  // Une lecture en erreur (null) n'est pas une liste vide : on n'annonce alors rien.
+  const members = bureau?.length === 0 ? bureauRoles.map((r) => ({ ...r, id: r.role, nom: "Nom à venir", photo: null })) : (bureau ?? []);
+  const awaitingPast = activites !== null && past.length === 0;
+  const awaitingPhotos = galerie !== null && photos.length === 0;
 
   return (
     <div>
@@ -118,7 +122,9 @@ export default async function StructurePage({ params }: Params) {
             <div className="photo-open mt-10 overflow-hidden rounded-[28px]">
               <img src={structure.boardPhoto} alt={`Le bureau de la structure ${structure.sigle}`} loading="lazy" className="h-[280px] w-full object-cover sm:h-[480px]" />
             </div>
-          ) : null}
+          ) : (
+            <PhotoPlaceholder label="Photo du bureau à venir" className="mt-10 h-[280px] rounded-[28px] sm:h-[480px]" />
+          )}
           {members.length > 0 ? (
             <ul className="mt-10 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {members.map((m) => {
@@ -145,7 +151,7 @@ export default async function StructurePage({ params }: Params) {
         </Container>
       ) : null}
 
-      {past.length > 0 || photos.length > 0 ? (
+      {past.length > 0 || photos.length > 0 || awaitingPast || awaitingPhotos ? (
         <section className="on-dark bg-navy text-white">
           <Container className="py-20 sm:py-28">
             <SectionHeading lead="Ce que nous avons vécu," title="nos souvenirs" tone="dark" />
@@ -169,6 +175,28 @@ export default async function StructurePage({ params }: Params) {
                 ))}
               </ul>
             ) : null}
+            {awaitingPast ? (
+              <ul className="mt-10 border-t border-white/20">
+                {[1, 2].map((n) => (
+                  <li key={n} className="grid grid-cols-[88px_1fr] items-center gap-x-5 border-b border-white/20 py-5 sm:grid-cols-[140px_1fr] sm:gap-x-8">
+                    <span className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl bg-navy-soft text-on-dark-muted">
+                      <Icon name="calendar" variant="Bold" size={24} />
+                    </span>
+                    <div>
+                      <h3 className="font-display text-xl font-semibold leading-tight sm:text-2xl">Souvenir à venir</h3>
+                      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-on-dark-muted">Le récit de cette activité sera publié ici.</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {awaitingPhotos ? (
+              <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+                {[1, 2, 3].map((n) => (
+                  <PhotoPlaceholder key={n} label="Photo à venir" tone="dark" className={cn("aspect-[4/3] rounded-[20px] sm:rounded-[24px]", n === 3 && "max-lg:col-span-2 max-lg:aspect-[8/3]")} />
+                ))}
+              </div>
+            ) : null}
             {photos.length > 0 ? (
               <div className="mt-12 columns-2 gap-3 sm:gap-4 lg:columns-3">
                 {photos.map((p) => (
@@ -180,7 +208,7 @@ export default async function StructurePage({ params }: Params) {
         </section>
       ) : null}
 
-      <Container className={cn("grid grid-cols-1 gap-6 pb-20 sm:pb-28 lg:grid-cols-2", !onlyMission && "pt-20 sm:pt-28")}>
+      <Container className="grid grid-cols-1 gap-6 py-20 sm:py-28 lg:grid-cols-2">
         <div className="flex flex-col items-start justify-center rounded-[28px] bg-blue-tint p-8 sm:p-12">
           <h2 className="font-display text-[34px] leading-[1.08] tracking-[-0.02em] text-ink sm:text-[46px]">
             <span className="block font-light">Envie de</span>
