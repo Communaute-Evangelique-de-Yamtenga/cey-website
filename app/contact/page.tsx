@@ -14,13 +14,13 @@ export const metadata: Metadata = { title: "Contact" };
 
 function InfoRow({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-5">
+    <div className="flex gap-5 lg:gap-4">
       <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-red">
         <Icon name={icon} variant="Bold" size={22} />
       </span>
       <div>
         <dt className="text-[15px] text-on-dark-muted">{label}</dt>
-        <dd className="mt-1 text-[17px] font-medium leading-relaxed">{children}</dd>
+        <dd className="mt-1 text-[17px] font-medium leading-relaxed lg:mt-0 lg:text-base lg:leading-normal">{children}</dd>
       </div>
     </div>
   );
@@ -45,20 +45,22 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         title="Nous contacter"
         description="Une question, une demande de prière, une visite ? Écrivez-nous ou passez nous voir."
         image="/photos/adoration.webp"
+        imagePosition="50% 15%"
+        compact="desktop"
       />
 
-      <Container className="grid grid-cols-1 gap-14 py-20 sm:py-28 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
+      <Container className="grid grid-cols-1 gap-14 py-20 sm:py-28 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:pb-20 lg:pt-7">
         <ContactForm
           key={structure?.slug}
           defaultMessage={structure ? `Bonjour, je souhaite rejoindre la structure ${structure.id} (${structure.full}).\n\n` : ""}
         />
 
-        <div className="on-dark self-start rounded-[28px] bg-navy p-8 text-white sm:p-10">
-          <dl className="space-y-8">
+        <div className="on-dark self-start rounded-[28px] bg-navy p-8 text-white sm:p-10 lg:p-5">
+          <dl className="space-y-8 lg:space-y-3.5">
             {infos?.adresse && (
               <InfoRow icon="pin" label="Adresse">
                 {infos.adresse}
-                <Link href="/#Annexe_localisaion" className="mt-1 flex min-h-10 items-center text-[15px] font-medium underline underline-offset-[5px]">
+                <Link href="/#Annexe_localisaion" className="mt-1 flex min-h-10 items-center lg:mt-0 lg:min-h-8 text-[15px] font-medium underline underline-offset-[5px]">
                   Voir les annexes
                 </Link>
               </InfoRow>

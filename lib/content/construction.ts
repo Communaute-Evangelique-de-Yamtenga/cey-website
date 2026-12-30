@@ -1,6 +1,3 @@
-/** Numéro Orange Money de l'église, affiché et copié sur la page Projet. */
-export const orangeMoney = { display: "76 54 01 24", digits: "76540124" };
-
 export type Photo = { url: string; caption: string };
 
 const vue = (name: string, caption: string): Photo => ({ url: `/projet/vues/${name}.webp`, caption });

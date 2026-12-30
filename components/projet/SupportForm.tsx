@@ -6,41 +6,73 @@ import { Field } from "@/components/ui/Field";
 import { FormSuccess } from "@/components/ui/FormSuccess";
 import { Pill } from "@/components/ui/Pill";
 import { submitSupport } from "@/lib/actions/support";
+import { amountDigits, formatAmount } from "@/lib/mobile-money";
+import { isMoneySupport, PAYMENT_METHODS, SUPPORT_TYPES, type PaymentMethod, type SupportType } from "@/lib/support";
 
-const DON_TYPES = ["Don unique", "Don mensuel", "Matériaux", "Bénévolat"];
-const DON_MONTANTS = ["10 000 F", "25 000 F", "50 000 F", "100 000 F", "Autre"];
-const DON_MOYENS = ["Orange Money", "Moov Money", "Virement", "Sur place"];
+const AMOUNTS = ["10000", "25000", "50000", "100000"];
+const OTHER = "Autre";
+
+/** Ce que chaque type de soutien change dans le formulaire. */
+const TEXTS: Record<SupportType, { intro: string; amount?: string; details?: string; example?: string; note: string }> = {
+  "Don unique": {
+    intro: "Vous donnez une seule fois, du montant que vous voulez.",
+    amount: "Montant du don",
+    note: "Ce formulaire ne prélève rien : il prévient l'équipe du projet de votre don.",
+  },
+  "Don mensuel": {
+    intro: "Vous vous engagez à donner chaque mois. C'est vous qui envoyez chaque don.",
+    amount: "Montant par mois",
+    note: "Ce formulaire ne prélève rien, ni aujourd'hui, ni les mois suivants.",
+  },
+  Matériaux: {
+    intro: "Vous offrez du ciment, du fer, du sable ou autre chose pour le chantier.",
+    details: "Quels matériaux proposez-vous ? (facultatif)",
+    example: "Exemple : 20 sacs de ciment",
+    note: "L'équipe du projet vous appellera pour organiser la livraison.",
+  },
+  Bénévolat: {
+    intro: "Vous offrez de votre temps ou votre savoir-faire.",
+    details: "Comment souhaitez-vous aider ? (facultatif)",
+    example: "Exemple : maçon, disponible le samedi",
+    note: "L'équipe du projet vous appellera pour fixer un jour.",
+  },
+};
 
 export function SupportForm() {
-  const [type, setType] = useState(DON_TYPES[0]);
-  const [montant, setMontant] = useState(DON_MONTANTS[1]);
+  const [type, setType] = useState<SupportType>(SUPPORT_TYPES[0]);
+  const [montant, setMontant] = useState(AMOUNTS[1]);
   const [montantLibre, setMontantLibre] = useState("");
-  const [moyen, setMoyen] = useState(DON_MOYENS[0]);
+  const [moyen, setMoyen] = useState<PaymentMethod>(PAYMENT_METHODS[0]);
+  const [details, setDetails] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [nom, setNom] = useState("");
   const [tel, setTel] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const isMoney = type === "Don unique" || type === "Don mensuel";
-  const montantFinal = montant === "Autre" ? `${montantLibre.trim()} F` : montant;
+  const isMoney = isMoneySupport(type);
+  const text = TEXTS[type];
+  const montantFinal = montant === OTHER ? montantLibre : montant;
   const recap = isMoney
-    ? `${type} de ${montantFinal} CFA (${moyen}) — nous contacterons ${nom || "vous"} au ${tel}.`
-    : `Engagement « ${type} » — nous contacterons ${nom || "vous"} au ${tel}.`;
+    ? `${type} de ${formatAmount(montantFinal)} (${moyen}). Nous vous appellerons au ${tel}.`
+    : `${type} : nous vous appellerons au ${tel}.`;
 
   function handleSubmit() {
     setError("");
-    if (isMoney && montant === "Autre" && !montantLibre.trim()) {
+    if (isMoney && !montantFinal) {
       setError("Veuillez indiquer le montant de votre don.");
       return;
     }
     startTransition(async () => {
       const result = await submitSupport({
         type,
-        montant: isMoney ? `${montantFinal} CFA` : undefined,
+        montant: isMoney ? montantFinal : undefined,
         moyen: isMoney ? moyen : undefined,
+        details: isMoney ? undefined : details,
         nom,
         tel,
+        honeypot,
       });
       if (result.ok) setDone(true);
       else setError(result.error);
@@ -56,6 +88,7 @@ export function SupportForm() {
           setDone(false);
           setNom("");
           setTel("");
+          setDetails("");
         }}
       >
         {recap}
@@ -74,20 +107,41 @@ export function SupportForm() {
         Dites-nous comment vous contribuez
       </h3>
       <p className="mt-3 text-base leading-relaxed text-ink-muted">
-        Vous avez envoyé un don, ou vous souhaitez offrir des matériaux ou de votre temps ?
-        Laissez-nous vos coordonnées, l&apos;équipe du projet vous recontactera.
+        Choisissez votre soutien et laissez-nous vos coordonnées : l&apos;équipe du projet vous recontactera.
       </p>
+      {/* Honeypot anti-spam : champ invisible pour les humains */}
+      <input
+        value={honeypot}
+        onChange={(e) => setHoneypot(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: "absolute", left: "-9999px", opacity: 0 }}
+      />
 
-      <Choices legend="Type de soutien" options={DON_TYPES} value={type} onChange={setType} />
+      <Choices
+        legend="Type de soutien"
+        options={SUPPORT_TYPES}
+        value={type}
+        onChange={(value) => {
+          setType(value);
+          // Le détail d'un don de matériaux n'a pas de sens pour du bénévolat.
+          setDetails("");
+          setError("");
+        }}
+      />
+      <p aria-live="polite" className="mt-3 text-[15px] leading-relaxed text-ink-muted">{text.intro}</p>
       {isMoney ? (
         <>
-          <Choices legend="Montant" options={DON_MONTANTS} value={montant} onChange={setMontant} />
-          {montant === "Autre" ? (
-            <Field label="Votre montant, en francs CFA" inputMode="numeric" className="mt-4" value={montantLibre} maxLength={15} onChange={(e) => { setMontantLibre(e.target.value); setError(""); }} />
+          <Choices legend={text.amount ?? ""} options={[...AMOUNTS, OTHER]} format={(v) => (v === OTHER ? v : formatAmount(v))} value={montant} onChange={(value) => { setMontant(value); setError(""); }} />
+          {montant === OTHER ? (
+            <Field label="Votre montant, en francs CFA" inputMode="numeric" className="mt-4" value={montantLibre} onChange={(e) => { setMontantLibre(amountDigits(e.target.value)); setError(""); }} />
           ) : null}
-          <Choices legend="Moyen de paiement" options={DON_MOYENS} value={moyen} onChange={setMoyen} />
+          <Choices legend="Moyen de paiement" options={PAYMENT_METHODS} value={moyen} onChange={setMoyen} />
         </>
-      ) : null}
+      ) : (
+        <Field multiline label={text.details ?? ""} placeholder={text.example} rows={3} maxLength={1000} className="mt-7" value={details} onChange={(e) => setDetails(e.target.value)} />
+      )}
 
       <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field
@@ -101,7 +155,7 @@ export function SupportForm() {
           }}
         />
         <Field
-          label="Téléphone (WhatsApp)"
+          label="Téléphone"
           type="tel"
           autoComplete="tel"
           maxLength={30}
@@ -118,31 +172,31 @@ export function SupportForm() {
       <Button type="submit" disabled={pending} arrow className="mt-7 w-full">
         {pending ? "Envoi…" : "Envoyer"}
       </Button>
-      <p className="mt-4 text-center text-sm text-ink-faint">
-        Ce formulaire ne prélève rien : le don se fait par Orange Money ou sur place.
-      </p>
+      <p className="mt-4 text-center text-sm text-ink-muted">{text.note}</p>
     </form>
   );
 }
 
-function Choices({
+function Choices<T extends string>({
   legend,
   options,
   value,
   onChange,
+  format = (option) => option,
 }: {
   legend: string;
-  options: string[];
-  value: string;
-  onChange: (value: string) => void;
+  options: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
+  format?: (option: T) => string;
 }) {
   return (
     <fieldset className="mt-7">
       <legend className="text-[15px] font-medium text-ink">{legend}</legend>
       <div className="mt-3 flex flex-wrap gap-2.5">
-        {options.map((label) => (
-          <Pill key={label} active={label === value} aria-pressed={label === value} onClick={() => onChange(label)}>
-            {label}
+        {options.map((option) => (
+          <Pill key={option} active={option === value} aria-pressed={option === value} onClick={() => onChange(option)}>
+            {format(option)}
           </Pill>
         ))}
       </div>

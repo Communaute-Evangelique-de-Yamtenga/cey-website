@@ -22,7 +22,7 @@ export function VideoPlayer({ video, className }: { video: Video; className?: st
         controls={started}
         aria-label={video.title}
         onPlay={() => setStarted(true)}
-        className="aspect-video w-full"
+        className={cn("aspect-video w-full", started && "max-h-[calc(100dvh-8rem)]")}
       />
       {started ? null : (
         <button

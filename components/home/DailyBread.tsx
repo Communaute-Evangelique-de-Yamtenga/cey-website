@@ -6,39 +6,45 @@ import { ThematicStudyPanel } from "@/components/home/ThematicStudyToggle";
 import { Icon } from "@/components/ui/Icon";
 import { VersePassage } from "@/components/home/VersePassage";
 import type { VerseLine } from "@/lib/verse-post";
+import { getDailyBread } from "@/lib/daily-bread";
 import { annualReadingGuide } from "@/lib/content/daily-bread";
 
-export async  function DailyBread() {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://cey-website.vercel.app";
-  const res = await fetch(`${siteUrl}/api/daily-bread`, { cache: "no-store" });
-  const verse = await res.json();
-
-  // `verses` découpe le passage par verset ; `text` couvre le contenu de secours.
-  const verses: VerseLine[] = verse.verses?.length
-    ? verse.verses
-    : verse.text
-      ? [{ number: null, text: verse.text }]
-      : [];
-
-  const dateLabel = new Intl.DateTimeFormat("fr-FR", {
+function formatDay(date: Date) {
+  return new Intl.DateTimeFormat("fr-FR", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date());
+    timeZone: "Africa/Ouagadougou",
+  }).format(date);
+}
+
+export async function DailyBread() {
+  const verse = await getDailyBread();
+  const verses: VerseLine[] = verse.verses;
+
+  // Rien de publié sur Facebook : on n'affiche rien plutôt qu'un faux contenu du jour.
+  if (verses.length === 0 && !verse.studyTitle && !verse.guideReading) return null;
+
+  // La date affichée est celle de la publication. Facebook la donne toujours ; seule la démo n'en a pas.
+  const today = formatDay(new Date());
+  const dayOf = (date: string | null) => (date ? formatDay(new Date(date)) : today);
+  const day = dayOf(verse.verseDate ?? verse.studyDate ?? verse.guideDate);
+  const guideDay = dayOf(verse.guideDate);
 
   return (
     <section id="pain-quotidien" className="on-dark scroll-mt-20 bg-navy">
       <Container className="py-20 sm:py-28">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading lead="La nourriture du jour," title="le pain quotidien" tone="dark" />
-          <p className="font-num text-[15px] text-on-dark-muted first-letter:uppercase">{dateLabel}</p>
+          <p className="font-num text-[15px] text-on-dark-muted first-letter:uppercase">{day === today ? day : `Dernière publication : ${day}`}</p>
         </div>
 
         {/* Verset calendaire */}
+        {verses.length > 0 ? (
         <div className="mt-12 grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
           <div>
-            {verses.length > 0 ? <VersePassage verses={verses} reference={verse.reference} /> : null}
+            <VersePassage verses={verses} reference={verse.reference} />
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <span className="font-num text-lg font-semibold text-white">{verse.reference}</span>
               <span className="text-sm text-on-dark-faint">Version LSG</span>
@@ -64,20 +70,23 @@ export async  function DailyBread() {
             </div>
           )}
         </div>
+        ) : null}
 
         {/* Guide annuel + étude thématique */}
-        <div className={cn("mt-14 grid grid-cols-1 gap-6", verse.studyTitle && "lg:grid-cols-[1fr_1.6fr]")}>
+        <div className={cn("mt-14 grid grid-cols-1 gap-6", verse.guideReading && verse.studyTitle && "lg:grid-cols-[1fr_1.6fr]")}>
+          {verse.guideReading ? (
           <div className="flex flex-col justify-between gap-8 rounded-[28px] bg-red p-8 text-white">
             <div className="flex items-center justify-between gap-4">
               <h3 className="text-[15px] font-medium">Guide annuel du lecteur de la Bible</h3>
               <Icon name="book" variant="Bold" size={34} className="flex-none" />
             </div>
             <div>
-              <p className="text-[15px]">{annualReadingGuide.label}</p>
+              <p className="text-[15px]">{guideDay === today ? annualReadingGuide.label : `Lecture du ${guideDay}`}</p>
               <p className="mt-1 font-display text-[36px] font-bold leading-tight sm:text-[42px]">{verse.guideReading}</p>
               <p className="mt-4 text-[15px] leading-relaxed">{annualReadingGuide.note}</p>
             </div>
           </div>
+          ) : null}
 
           {verse.studyTitle ? (
           <div className="flex flex-col gap-4 rounded-[28px] bg-navy-soft p-8">
@@ -88,7 +97,7 @@ export async  function DailyBread() {
             )}
             <div className="mt-auto pt-2">
               <ThematicStudyPanel
-                dateLabel={dateLabel}
+                dateLabel={dayOf(verse.studyDate)}
                 studyTitle={verse.studyTitle}
                 studyVerses={verse.studyVerses}
                 studyParagraphs={verse.studyParagraphs}
