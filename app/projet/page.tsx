@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Container } from "@/components/ui/Container";
 import { TextLink } from "@/components/ui/TextLink";
-import { OrangeMoneyCard } from "@/components/projet/OrangeMoneyCard";
+import { MobileMoneyCard } from "@/components/projet/MobileMoneyCard";
 import { SupportForm } from "@/components/projet/SupportForm";
 import { PhotoRail } from "@/components/projet/PhotoRail";
 import { VideoPlayer } from "@/components/projet/VideoPlayer";
@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
   title: "Bâtissons le nouveau temple",
-  description: "Découvrez la maquette et l'avancement du nouveau temple de la Communauté Évangélique de Yamtenga, et contribuez par Orange Money.",
+  description: "Découvrez la maquette et l'avancement du nouveau temple de la Communauté Évangélique de Yamtenga, et contribuez depuis votre téléphone.",
 };
 
 export default async function ProjetPage() {
@@ -116,9 +116,9 @@ export default async function ProjetPage() {
 
       <section id="soutenir" className="scroll-mt-20 bg-blue-tint">
         <Container className="py-20 sm:py-28">
-          <SectionHeading lead="Apportez" title="votre pierre" description="Envoyez votre don directement au numéro Orange Money de l'église, du montant que vous voulez." />
+          <SectionHeading lead="Apportez" title="votre pierre" description="Choisissez votre réseau et votre montant : le site prépare le code, vous l'envoyez depuis votre téléphone." />
           <div className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-            <div className="lg:sticky lg:top-36"><OrangeMoneyCard /></div>
+            <MobileMoneyCard />
             <div className="rounded-[28px] bg-white p-6 sm:p-10"><SupportForm /></div>
           </div>
         </Container>
